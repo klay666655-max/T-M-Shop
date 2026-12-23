@@ -1,0 +1,35 @@
+name: Export full Git archive
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/export-full-git.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build source and Git history archives
+        shell: bash
+        run: |
+          git archive --format=zip --prefix=T-M-Shop/ HEAD -o T-M-Shop-source.zip
+          git bundle create T-M-Shop-full-history.bundle --all
+          git bundle verify T-M-Shop-full-history.bundle
+          zip -j T-M-Shop-full-git.zip T-M-Shop-source.zip T-M-Shop-full-history.bundle
+          ls -lh T-M-Shop-full-git.zip T-M-Shop-source.zip T-M-Shop-full-history.bundle
+      - name: Upload full archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: T-M-Shop-full-git-archive
+          path: T-M-Shop-full-git.zip
+          if-no-files-found: error
+          retention-days: 30
