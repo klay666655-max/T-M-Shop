@@ -578,18 +578,22 @@ function updateCart(){
 
 function renderAdminList(){
   const box=document.getElementById("adminItemsList");
-  if(!customItems.length){
+  if(!remoteItems.length&&!customItems.length){
     box.innerHTML=`<div class="muted" style="padding:12px 0">${t().noCustomItems}</div>`;
     return;
   }
-  box.innerHTML=customItems.map(x=>`
-    <div class="adminrow">
-      <div>
-        <b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b>
-        <div class="muted">${escapeHtml(cats[x.catKey][lang])} · ${money(x.p)}</div>
-      </div>
-      <button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button>
-    </div>`).join("");
+  box.innerHTML=[
+    ...remoteItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div>`),
+    ...customItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button></div>`)
+  ].join("");
+  box.querySelectorAll("[data-remote-del]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.remoteDel;
+    const {error}=await supabaseClient.from("products").delete().eq("id",id);
+    if(error){document.getElementById("authError").textContent="Не удалось удалить товар: "+error.message;return;}
+    remoteItems=remoteItems.filter(x=>String(x.id)!==String(id));
+    delete cart[id];
+    renderCats();renderProducts();updateCart();renderAdminList();
+  });
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
     const id=+b.dataset.del;
     customItems=customItems.filter(x=>x.id!==id);
