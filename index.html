@@ -616,7 +616,7 @@ function openProductDetails(id){
   const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
-    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="quick-summary">'+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
+    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
   productDetailsOverlay.style.display="flex";
 }
@@ -635,7 +635,6 @@ function renderProducts(){
       <h3>${escapeHtml(pickName(x))}</h3>
       <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
       ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
-      <div class="product-order-note" role="note">🚚 ${t().orderNote}</div>
       <div class="price">${money(x.p)}</div>
       <div class="actions">
         <button type="button" data-add="${x.id}">${t().addToCart}</button>
