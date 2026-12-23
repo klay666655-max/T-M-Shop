@@ -154,6 +154,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <option value="home">Дом</option>
           <option value="clothes">Одежда</option>
           <option value="beauty">Красота</option>
+          <option value="kids">Дети и малыши</option>
         </select>
         <label id="labelPrice">Цена</label>
         <input required type="number" min="1" step="any" name="price" placeholder="150">
@@ -300,7 +301,9 @@ const cats={
   accessories:{ru:"Аксессуары",tj:"Аксессуарҳо",en:"Accessories"},
   home:{ru:"Дом",tj:"Хона",en:"Home"},
   clothes:{ru:"Одежда",tj:"Либос",en:"Clothing"},
-  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"}
+  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"},
+  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон",en:"Kids & Babies"},
+  new:{ru:"Новинки",tj:"Навгониҳо",en:"New arrivals"}
 };
 
 const defaultItems=[
@@ -458,8 +461,8 @@ function applyLanguage(){
 }
 
 function renderCats(){
-  const items=getAllItems();
-  const keys=["all",...new Set(items.map(x=>x.catKey))];
+  // Показываем весь каталог категорий, даже если пока нет товаров.
+  const keys=["all","new","electronics","accessories","home","clothes","beauty","kids"];
   document.getElementById("cats").innerHTML=keys.map(k=>{
     const label=k==="all"?t().all:cats[k][lang];
     return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
@@ -475,7 +478,7 @@ function renderProducts(){
   const list=items.filter(x=>{
     const name=pickName(x).toLowerCase();
     const catName=cats[x.catKey][lang].toLowerCase();
-    return (category==="all"||x.catKey===category)&&(name.includes(q)||catName.includes(q));
+    return (category==="all"||(category==="new"&&((Number(x.id)>1000000000000&&Date.now()-Number(x.id)<=30*24*60*60*1000)||(x.created_at&&Date.now()-new Date(x.created_at).getTime()<=30*24*60*60*1000)))||(category!=="new"&&x.catKey===category))&&(name.includes(q)||catName.includes(q));
   });
   document.getElementById("products").innerHTML=list.length?list.map(x=>`
     <article class="product">
