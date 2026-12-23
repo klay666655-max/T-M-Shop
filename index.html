@@ -297,9 +297,9 @@ const cats={
   new:{ru:"Новинки",tj:"Навгониҳо"},
   electronics:{ru:"Электроника",tj:"Электроника"},
   accessories:{ru:"Аксессуары",tj:"Аксессуарҳо"},
-  home:{ru:"Дом",tj:"Хона"},
-  clothes:{ru:"Одежда",tj:"Либос"},
-  beauty:{ru:"Красота",tj:"Зебоӣ"},
+  home:{ru:"Товары для дома",tj:"Молҳои хона"},
+  clothes:{ru:"Одежда и обувь",tj:"Либос ва пойафзол"},
+  beauty:{ru:"Красота и уход",tj:"Зебоӣ ва нигоҳубин"},
   kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон"}
 };
 const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
@@ -309,7 +309,7 @@ const defaultItems=[];
 function effectiveCategory(item){
   if(!item.created_at)return item.catKey;
   const created=Date.parse(item.created_at);
-  return Number.isFinite(created)&&Date.now()-created<14*24*60*60*1000?"new":item.catKey;
+  return Number.isFinite(created)&&Date.now()-created<7*24*60*60*1000?"new":item.catKey;
 }
 function loadCustomItems(){
   try{
