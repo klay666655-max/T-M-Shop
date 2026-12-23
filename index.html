@@ -571,16 +571,16 @@ async function createOrderAndSend(name,phone,rows,total){
     return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
   });
   const waWindow=window.open("about:blank","_blank");
-  const {data,error}=await supabaseClient.from("orders").insert({
-    customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
+  const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
+  const {error}=await supabaseClient.from("orders").insert({
+    tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
     items:orderItems,total:Number(total),delivery_method:"delivery"
-  }).select("tracking_code").single();
+  });
   if(error){
     if(waWindow)waWindow.close();
     alert("Не удалось сохранить заказ: "+error.message);
     return;
   }
-  const code=data.tracking_code;
   document.getElementById("trackingPhone").value=String(phone||"");
   document.getElementById("trackingCode").value=code;
   document.getElementById("trackingWhatsAppLink").style.display="block";
