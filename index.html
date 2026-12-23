@@ -74,17 +74,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <label id="labelPhone">Телефон</label>
       <input required name="phone" id="inputPhone" type="tel" placeholder="+992 ...">
 
-      <label id="labelPay">Способ оплаты</label>
-      <div class="pay-methods" data-pay-group="cart">
-        <button type="button" class="pay-chip active" data-pay="wa">WhatsApp</button>
-      </div>
-      <div class="pay-box" id="cartPayBox" style="display:none">
-        <b id="cartPayBoxTitle"></b>
-        <div class="pay-num" id="cartPayNum"></div>
-        <div class="muted" id="cartPayBoxDetails" style="margin-top:4px"></div>
-        <button type="button" class="copy-btn" id="copyCartRequisitesBtn">Копировать реквизиты</button>
-      </div>
-
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
       <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
     </form>
@@ -104,17 +93,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="name" id="quickInputName" placeholder="Имя и фамилия">
       <label id="quickLabelPhone">Телефон</label>
       <input required name="phone" id="quickInputPhone" type="tel" placeholder="+992 ...">
-
-      <label id="quickLabelPay">Способ оплаты</label>
-      <div class="pay-methods" data-pay-group="quick">
-        <button type="button" class="pay-chip active" data-pay="wa">WhatsApp</button>
-      </div>
-      <div class="pay-box" id="quickPayBox" style="display:none">
-        <b id="quickPayBoxTitle"></b>
-        <div class="pay-num" id="quickPayNum"></div>
-        <div class="muted" id="quickPayBoxDetails" style="margin-top:4px"></div>
-        <button type="button" class="copy-btn" id="copyQuickRequisitesBtn">Копировать реквизиты</button>
-      </div>
 
       <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
     </form>
@@ -234,8 +212,8 @@ const i18n={
     addProductBtn:"Добавить товар",resetCatalogBtn:"Сброс",adminListTitle:"Добавленные товары",
     noCustomItems:"Пока нет добавленных вручную товаров.",deleteBtn:"Удалить",editBtn:"Изменить",saveEditBtn:"Сохранить изменения",cancelEditBtn:"Отмена",orderNote:"Под заказ · Доставка от 14 до 30 дней",
     confirmReset:"Удалить все добавленные вручную товары?",
-    waSingle:(name,phone,n,c,p,pay)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовар: ${n}\nКатегория: ${c}\nЦена: ${p}`,
-    waCart:(name,phone,lines,total,pay)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовары:\n${lines}\n\nИтого: ${total}`,
+    waSingle:(name,phone,n,c,p)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\n\nТовар: ${n}\nКатегория: ${c}\nЦена: ${p}`,
+    waCart:(name,phone,lines,total)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\n\nТовары:\n${lines}\n\nИтого: ${total}`,
     locale:"ru-RU"
   },
   tj:{
@@ -271,8 +249,8 @@ const i18n={
     addProductBtn:"Иловаи мол",resetCatalogBtn:"Аз нав",adminListTitle:"Молҳои иловашуда",
     noCustomItems:"Ҳоло молҳои дастӣ иловашуда нестанд.",deleteBtn:"Нест кардан",editBtn:"Тағйир додан",saveEditBtn:"Нигоҳ доштани тағйирот",cancelEditBtn:"Бекор кардан",orderNote:"Бо фармоиш · Расонидан аз 14 то 30 рӯз",
     confirmReset:"Ҳамаи молҳои дастӣ иловашуда нест карда шаванд?",
-    waSingle:(name,phone,n,c,p,pay)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
-    waCart:(name,phone,lines,total,pay)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
+    waSingle:(name,phone,n,c,p)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
+    waCart:(name,phone,lines,total)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
     locale:"tg-TJ"
   },
   en:{
@@ -308,8 +286,8 @@ const i18n={
     addProductBtn:"Add product",resetCatalogBtn:"Reset",adminListTitle:"Added products",
     noCustomItems:"No custom products added yet.",deleteBtn:"Delete",editBtn:"Edit",saveEditBtn:"Save changes",cancelEditBtn:"Cancel",orderNote:"Made to order · Delivery takes 14–30 days",
     confirmReset:"Remove all manually added products?",
-    waSingle:(name,phone,n,c,p,pay)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\nPayment: ${pay}\n\nProduct: ${n}\nCategory: ${c}\nPrice: ${p}`,
-    waCart:(name,phone,lines,total,pay)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\nPayment: ${pay}\n\nItems:\n${lines}\n\nTotal: ${total}`,
+    waSingle:(name,phone,n,c,p)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nProduct: ${n}\nCategory: ${c}\nPrice: ${p}`,
+    waCart:(name,phone,lines,total)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nItems:\n${lines}\n\nTotal: ${total}`,
     locale:"en-US"
   }
 };
@@ -472,7 +450,6 @@ function applyLanguage(){
   document.getElementById("labelName").textContent=d.labelName;
   document.getElementById("inputName").placeholder=d.namePlaceholder;
   document.getElementById("labelPhone").textContent=d.labelPhone;
-  document.getElementById("labelPay").textContent=d.labelPay;
   document.getElementById("checkoutHint").textContent=d.checkoutHint;
 
   document.getElementById("quickTitle").textContent=d.quickTitle;
@@ -480,11 +457,8 @@ function applyLanguage(){
   document.getElementById("quickLabelName").textContent=d.labelName;
   document.getElementById("quickInputName").placeholder=d.namePlaceholder;
   document.getElementById("quickLabelPhone").textContent=d.labelPhone;
-  document.getElementById("quickLabelPay").textContent=d.labelPay;
 
-  document.querySelectorAll("[data-pay-group]").forEach(g=>{
-    g.querySelector('[data-pay="wa"]').textContent=d.payWaLabel;
-  });
+
 
   document.getElementById("adminTitle").textContent=d.adminTitle;
   document.getElementById("closeAdmin").textContent=d.close;
@@ -507,7 +481,7 @@ function applyLanguage(){
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
 
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
-  renderCats();renderProducts();updateCart();renderQuickSummary();syncPaymentUI();syncAdminAuthUI();updateSeasonAnimation();
+  renderCats();renderProducts();updateCart();renderQuickSummary();syncAdminAuthUI();updateSeasonAnimation();
 }
 
 function renderCats(){
@@ -549,7 +523,6 @@ function renderProducts(){
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>{
     quickItemId=b.dataset.wa;
     renderQuickSummary();
-    syncPaymentUI();
     quickOverlay.style.display="flex";
   });
 }
@@ -626,11 +599,8 @@ function renderAdminList(){
 
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
   payMethod=b.dataset.pay;
-  syncPaymentUI();
 });
 
-document.getElementById("copyCartRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
-document.getElementById("copyQuickRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
 
 document.getElementById("adminLoginForm").onsubmit=async e=>{
   e.preventDefault();
@@ -772,7 +742,7 @@ const quickOverlay=document.getElementById("quickOverlay");
 const adminOverlay=document.getElementById("adminOverlay");
 const openAdminPanel=()=>{syncAdminAuthUI();adminOverlay.style.display="flex";};
 
-document.getElementById("openCart").onclick=()=>{syncPaymentUI();cartOverlay.style.display="flex";};
+document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("closeCart").onclick=()=>cartOverlay.style.display="none";
 cartOverlay.onclick=e=>{if(e.target===cartOverlay)cartOverlay.style.display="none"};
 
@@ -811,7 +781,7 @@ document.getElementById("checkout").onsubmit=e=>{
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
   }).join("\n");
   const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
-  sendToWA(t().waCart(f.get("name"),f.get("phone"),lines,money(total),getPayLabel(payMethod)));
+  sendToWA(t().waCart(f.get("name"),f.get("phone"),lines,money(total)));
 };
 
 document.getElementById("quickCheckout").onsubmit=e=>{
@@ -819,7 +789,7 @@ document.getElementById("quickCheckout").onsubmit=e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
-  sendToWA(t().waSingle(f.get("name"),f.get("phone"),pickName(x),categoryName(effectiveCategory(x)),money(x.p),getPayLabel(payMethod)));
+  sendToWA(t().waSingle(f.get("name"),f.get("phone"),pickName(x),categoryName(effectiveCategory(x)),money(x.p)));
 };
 
 applyLanguage();
