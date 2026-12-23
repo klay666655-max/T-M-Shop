@@ -15,7 +15,7 @@ main{max-width:1120px;margin:28px auto;padding:0 20px}.hero{background:linear-gr
 .hero h1{font-size:clamp(27px,4vw,42px);line-height:1.1;margin:0 0 12px;max-width:560px}.hero p{margin:0;color:#dce5ff}.hero .art{font-size:88px;filter:drop-shadow(0 12px 20px #10245b)}
 h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.cats button{background:white;color:#344054;border:1px solid var(--line);font-weight:600}.cats button.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.product{background:white;border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column}.product{cursor:pointer;transition:transform .15s,box-shadow .15s}.product:active{transform:scale(.99)}.pic{height:145px;border-radius:12px;background:#f0f3fa;display:grid;place-items:center;font-size:58px}.product h3{font-size:15px;margin:12px 0 4px}.product-order-note{display:block!important;visibility:visible!important;opacity:1!important;background:#fff4d6!important;color:#704b00!important;border:1px solid #f0d58a;border-radius:9px;padding:9px 10px;margin:9px 0 3px;font-size:12px;font-weight:750;line-height:1.4}.muted{color:var(--muted);font-size:13px}.price{font-size:18px;font-weight:800;margin:10px 0}
-.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}.product button{width:100%}.btn-wa{background:var(--wa);color:#fff}
+.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}.product button{width:100%}.btn-wa{background:var(--wa);color:#fff}.btn-favorite{background:#fff0f2;color:#b4234d;border:1px solid #f4c6d2;padding:8px 10px;font-size:13px}.btn-favorite.is-favorite{background:#ffe4eb}.btn-favorite{background:#fff0f2;color:#b4234d;border:1px solid #f4c6d2;padding:8px 10px;font-size:13px}.btn-favorite.is-favorite,.btn-favorite:hover{background:#ffe4eb}
 .empty{padding:30px;text-align:center;color:var(--muted);background:white;border-radius:14px}.overlay{display:none;position:fixed;inset:0;background:#10182888;z-index:5;justify-content:flex-end}.panel{background:white;width:min(460px,100%);height:100%;padding:22px;overflow:auto}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.close{background:#eef1f7;color:#344054}.cartrow,.adminrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:13px 0}.cartrow button{padding:4px 9px;background:#eef1f7;color:#344054}.total{font-size:20px;font-weight:800;margin:18px 0}.checkout input,.checkout select,.admin-form input,.admin-form select,.login-form input{width:100%;padding:11px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.checkout label,.admin-form label,.login-form label{font-size:13px;font-weight:650;display:block}.pay-methods{display:grid;grid-template-columns:1fr;gap:8px;margin:6px 0 12px}.pay-chip{background:#f5f7fb;color:#172033;border:1px solid var(--line);padding:10px 8px;border-radius:10px;font-size:13px;font-weight:700}.pay-chip.active[data-pay="wa"]{background:#e7f9ee;border-color:var(--wa);color:#127a3b}.pay-chip.active[data-pay="alif"]{background:#e6f7f1;border-color:var(--alif);color:#067647}.pay-chip.active[data-pay="dc"]{background:#fff2e8;border-color:var(--dc);color:#b54708}.pay-box{background:#f8f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px}.pay-box b{display:block;margin-bottom:4px}.pay-num{font-size:16px;font-weight:800;color:var(--ink);user-select:all}.copy-btn{margin-top:8px;padding:7px 11px;font-size:12px;background:#eef1f7;color:#172033}.checkout button[type="submit"]{width:100%;background:var(--wa)}.quick-summary{background:#f5f7fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0;font-size:14px}.admin-actions{display:flex;gap:8px;margin-top:6px}.admin-actions button{flex:1}.btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 10px;border-radius:8px;font-size:13px}.btn-ghost{background:#eef1f7;color:#344054}.auth-error{color:#b91c1c;font-size:13px;font-weight:600;margin:-4px 0 10px;min-height:18px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;background:#f5f7fb;border-radius:12px}footer{text-align:center;padding:30px;color:var(--muted);font-size:13px}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}.bar{flex-wrap:wrap}.search{order:4;flex-basis:100%}.hero{padding:25px}.hero .art{font-size:60px}}
 @media(max-width:420px){main{padding:0 13px}.bar{padding:12px 13px}.grid{gap:10px}.product{padding:9px}.pic{height:115px;font-size:48px}}
@@ -39,6 +39,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <button type="button" data-lang="tj">TJ</button>
       <button type="button" data-lang="en">EN</button>
     </div>
+    <button type="button" class="btn-ghost" id="toggleFavorites">♡ <span id="favoritesLabel">Избранное</span> <b id="favoritesCount">0</b></button>
     <button type="button" class="btn-ghost" id="openOrders">📦 <span id="ordersButtonLabel">Мои заказы</span></button>
     <button type="button" class="cart" id="openCart">🛒 <span id="cartLabel">Корзина</span> <b id="count">0</b></button>
   </div>
@@ -378,6 +379,11 @@ if(!i18n[lang])lang="ru";
 let payMethod="wa";
 let quickItemId=null;
 let category="all",cart={};
+let favorites=(()=>{try{return JSON.parse(localStorage.getItem("tm_favorites_v1")||"[]").map(String)}catch{return []}})();
+let favoritesOnly=false;
+const favoriteLabel=()=>lang==="tj"?"Дӯстдошта":lang==="en"?"Favorites":"Избранное";
+function updateFavoritesButton(){const label=document.getElementById("favoritesLabel"),count=document.getElementById("favoritesCount"),btn=document.getElementById("toggleFavorites");if(label)label.textContent=favoritesOnly?(lang==="tj"?"Ҳамаи молҳо":lang==="en"?"All products":"Все товары"):favoriteLabel();if(count)count.textContent=favorites.length;if(btn)btn.classList.toggle("active",favoritesOnly);}
+function toggleFavorite(id){id=String(id);favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem("tm_favorites_v1",JSON.stringify(favorites));updateFavoritesButton();renderProducts();}
 
 const t=()=>i18n[lang];
 
@@ -542,7 +548,7 @@ function applyLanguage(){
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
 
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
-  renderCats();renderProducts();updateCart();renderQuickSummary();syncAdminAuthUI();updateSeasonAnimation();
+  renderCats();renderProducts();updateCart();renderQuickSummary();syncAdminAuthUI();updateFavoritesButton();updateSeasonAnimation();
 }
 
 function renderCats(){
@@ -617,14 +623,17 @@ function openProductDetails(id){
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
     '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
-  document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
+  const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));\n  document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
   productDetailsOverlay.style.display="flex";
 }
 
 function renderProducts(){
+  updateFavoritesButton();
+  const title=document.getElementById("productsTitle");if(title)title.textContent=favoritesOnly?favoriteLabel():t().productsTitle;
   const items=getAllItems();
   const q=document.getElementById("search").value.toLowerCase();
   const list=items.filter(x=>{
+    if(favoritesOnly&&!favorites.includes(String(x.id)))return false;
     const name=pickName(x).toLowerCase();
     const catName=categoryName(effectiveCategory(x)).toLowerCase();
     return (category==="all"||effectiveCategory(x)===category)&&(name.includes(q)||catName.includes(q));
@@ -636,12 +645,14 @@ function renderProducts(){
       <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
       ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
       <div class="price">${money(x.p)}</div>
+      <button type="button" class="btn-favorite ${favorites.includes(String(x.id))?"is-favorite":""}" data-favorite="${x.id}">${favorites.includes(String(x.id))?"♥":"♡"} ${lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное"}</button>
       <div class="actions">
         <button type="button" data-add="${x.id}">${t().addToCart}</button>
         <button type="button" class="btn-wa" data-wa="${x.id}">${t().orderWa}</button>
       </div>
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
   document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button"))return;openProductDetails(card.dataset.productOpen);});
+  document.querySelectorAll("[data-favorite]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFavorite(b.dataset.favorite);});
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();
   });
@@ -870,6 +881,7 @@ const trackingOverlay=document.getElementById("trackingOverlay");
 const isAdminPage=location.pathname.endsWith("/admin.html")||location.pathname.endsWith("admin.html");
 const openAdminPanel=()=>{if(!isAdminPage){location.href="admin.html";return;}syncAdminAuthUI();adminOverlay.style.display="flex";};
 
+document.getElementById("toggleFavorites").onclick=()=>{favoritesOnly=!favoritesOnly;if(favoritesOnly)category="all";updateFavoritesButton();renderProducts();document.getElementById("productsTitle").textContent=favoritesOnly?favoriteLabel():t().productsTitle;};
 document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("openOrders").onclick=openTracking;
 document.getElementById("closeTracking").onclick=()=>trackingOverlay.style.display="none";
