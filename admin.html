@@ -162,7 +162,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
         <label id="labelNameRu">Название (RU)</label>
-        <input required name="nameRu" placeholder="Например: Кофемашина">
+        <input name="nameRu" placeholder="Например: Кофемашина">
         <label id="labelNameTj">Название (TJ)</label>
         <input name="nameTj" placeholder="Масалан: Қаҳваҷӯш">
         <label id="labelNameEn">Название (EN)</label>
@@ -814,8 +814,10 @@ async function translateProductNames(){
 document.getElementById("addProductForm").onsubmit=async e=>{
   e.preventDefault();
   if(!isAdminAuthed){syncAdminAuthUI();return;}
+  await translateProductNames();
   const f=new FormData(e.target);
-  const nameRu=String(f.get("nameRu")||"").trim();
+  const enteredName=String(f.get("nameRu")||f.get("nameTj")||f.get("nameEn")||"").trim();
+  const nameRu=String(f.get("nameRu")||"").trim()||enteredName;
   const nameTj=String(f.get("nameTj")||"").trim()||nameRu;
   const nameEn=String(f.get("nameEn")||"").trim()||nameRu;
   const price=Number(f.get("price"));
@@ -824,7 +826,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   const descriptionTj=String(f.get("descriptionTj")||"").trim();
   const imageFile=f.get("productImage");
   const errorBox=document.getElementById("authError");
-  if(!nameRu||!Number.isFinite(price)||price<=0)return;
+  if(!enteredName||!Number.isFinite(price)||price<=0)return;
   if(imageFile && imageFile.size>8*1024*1024){errorBox.textContent="Фото слишком большое. Максимальный размер — 8 МБ.";return;}
   const existing=editingProductId?remoteItems.find(x=>String(x.id)===String(editingProductId)):null;
   let storagePath=existing?.storage_path||"",imageUrl=existing?.image_url||"";
