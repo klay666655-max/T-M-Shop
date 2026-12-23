@@ -337,6 +337,7 @@ async function loadProductsFromDatabase(){
     description:{ru:p.description_ru||"",tj:p.description_tj||""}
   }));
   category="all";renderCats();renderProducts();updateCart();
+  if(isAdminAuthed)renderAdminList();
 }
 const saveCustomItems=()=>localStorage.setItem(STORAGE_CUSTOM_ITEMS,JSON.stringify(customItems));
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
