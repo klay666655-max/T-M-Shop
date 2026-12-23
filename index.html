@@ -170,7 +170,9 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
   </aside>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const supabaseClient=window.supabase.createClient("https://emaiqkavwscjmqqxkuki.supabase.co","sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM");
 const WA_PHONE="992907703232";
 const CARD_NUMBER="907703232";
 const ALIF_REQUISITES=`Alif: ${CARD_NUMBER}`;
@@ -303,16 +305,7 @@ const cats={
   beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"}
 };
 
-const defaultItems=[
-  {id:1,catKey:"electronics",n:{ru:"Беспроводные наушники",tj:"Гӯшмонакҳои бесим",en:"Wireless Headphones"},p:180,e:"🎧"},
-  {id:2,catKey:"electronics",n:{ru:"Умные часы",tj:"Соатҳои ҳушманд",en:"Smart Watch"},p:250,e:"⌚"},
-  {id:3,catKey:"accessories",n:{ru:"Рюкзак городской",tj:"Ҷузвдони шаҳрӣ",en:"Urban Backpack"},p:145,e:"🎒"},
-  {id:4,catKey:"home",n:{ru:"Настольная лампа",tj:"Чароғи рӯимизӣ",en:"Desk Lamp"},p:95,e:"💡"},
-  {id:5,catKey:"clothes",n:{ru:"Кроссовки повседневные",tj:"Кроссовкаҳои ҳаррӯза",en:"Casual Sneakers"},p:320,e:"👟"},
-  {id:6,catKey:"beauty",n:{ru:"Набор ухода",tj:"Маҷмӯаи нигоҳубин",en:"Care Set"},p:120,e:"🧴"},
-  {id:7,catKey:"home",n:{ru:"Термокружка",tj:"Термокружка",en:"Thermal Mug"},p:75,e:"☕"},
-  {id:8,catKey:"accessories",n:{ru:"Сумка на каждый день",tj:"Сумкаи ҳаррӯза",en:"Everyday Bag"},p:160,e:"👜"}
-];
+const defaultItems=[];
 
 function loadCustomItems(){
   try{
@@ -321,7 +314,19 @@ function loadCustomItems(){
   }catch{return[];}
 }
 let customItems=loadCustomItems();
-const getAllItems=()=>[...defaultItems,...customItems];
+let remoteItems=[];
+const getAllItems=()=>[...remoteItems,...customItems];
+async function loadProductsFromDatabase(){
+  const {data,error}=await supabaseClient.from("products").select("*").order("created_at",{ascending:false});
+  if(error){console.error("Не удалось загрузить товары Supabase:",error);return;}
+  remoteItems=(data||[]).map(p=>({
+    id:p.id,catKey:p.category,
+    n:{ru:p.name_ru||"",tj:p.name_tj||p.name_ru||"",en:p.name_en||p.name_ru||""},
+    p:Number(p.price),e:p.emoji||"📦",image_url:p.image_url||"",
+    description:{ru:p.description_ru||"",tj:p.description_tj||""}
+  }));
+  category="all";renderCats();renderProducts();updateCart();
+}
 const saveCustomItems=()=>localStorage.setItem(STORAGE_CUSTOM_ITEMS,JSON.stringify(customItems));
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
@@ -479,7 +484,7 @@ function renderProducts(){
   });
   document.getElementById("products").innerHTML=list.length?list.map(x=>`
     <article class="product">
-      <div class="pic">${escapeHtml(x.e||"📦")}</div>
+      <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px">`:escapeHtml(x.e||"📦")}</div>
       <h3>${escapeHtml(pickName(x))}</h3>
       <div class="muted">${escapeHtml(cats[x.catKey][lang])}</div>
       <div class="price">${money(x.p)}</div>
@@ -489,10 +494,10 @@ function renderProducts(){
       </div>
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
-    const id=+b.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();
+    const id=b.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();
   });
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>{
-    quickItemId=+b.dataset.wa;
+    quickItemId=b.dataset.wa;
     renderQuickSummary();
     syncPaymentUI();
     quickOverlay.style.display="flex";
@@ -500,7 +505,7 @@ function renderProducts(){
 }
 
 function renderQuickSummary(){
-  const x=getAllItems().find(i=>i.id===quickItemId);
+  const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
     `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(cats[x.catKey][lang])} · <b>${money(x.p)}</b></div>`;
@@ -664,13 +669,14 @@ document.getElementById("checkout").onsubmit=e=>{
 
 document.getElementById("quickCheckout").onsubmit=e=>{
   e.preventDefault();
-  const x=getAllItems().find(i=>i.id===quickItemId);
+  const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
   sendToWA(t().waSingle(f.get("name"),f.get("phone"),pickName(x),cats[x.catKey][lang],money(x.p),getPayLabel(payMethod)));
 };
 
 applyLanguage();
+loadProductsFromDatabase();
 </script>
 </body>
 </html>
