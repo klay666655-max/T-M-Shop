@@ -175,6 +175,12 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <input required type="number" min="1" step="any" name="price" placeholder="150">
         <label id="labelEmoji">Эмодзи / иконка</label>
         <input name="emoji" value="📦" maxlength="4">
+        <label for="descriptionRu">Описание товара (RU)</label>
+        <textarea id="descriptionRu" name="descriptionRu" rows="3" placeholder="Характеристики, размер, материал, комплектация..." style="width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></textarea>
+        <label for="descriptionTj">Тавсифи мол (TJ)</label>
+        <textarea id="descriptionTj" name="descriptionTj" rows="3" placeholder="Хусусиятҳо, андоза, мавод ва маҷмӯа..." style="width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></textarea>
+        <label for="productImage">Фотография товара (JPG, PNG или WebP; до 8 МБ)</label>
+        <input id="productImage" name="productImage" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:5px 0 12px">
         <div class="admin-actions">
           <button type="submit" id="addProductBtn">Добавить товар</button>
           <button type="button" class="btn-ghost" id="resetCatalogBtn">Сброс</button>
@@ -345,7 +351,9 @@ async function loadProductsFromDatabase(){
   remoteItems=(data||[]).map(p=>({
     id:p.id,catKey:p.category,created_at:p.created_at,
     n:{ru:p.name_ru||"",tj:p.name_tj||p.name_ru||"",en:p.name_en||p.name_ru||""},
-    p:Number(p.price),e:p.emoji||"📦",image_url:p.image_url||"",
+    p:Number(p.price),e:p.emoji||"📦",
+    storage_path:p.storage_path||"",
+    image_url:p.image_url||(p.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+p.storage_path:""),
     description:{ru:p.description_ru||"",tj:p.description_tj||""}
   }));
   category="all";renderCats();renderProducts();updateCart();
@@ -583,7 +591,7 @@ function renderAdminList(){
     return;
   }
   box.innerHTML=[
-    ...remoteItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div>`),
+    ...remoteItems.map(x=>`<div class="adminrow"><div style="display:flex;align-items:center;gap:10px;min-width:0">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#f0f3fa">`:''}<div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div></div><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div>`),
     ...customItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button></div>`)
   ].join("");
   box.querySelectorAll("[data-remote-del]").forEach(b=>b.onclick=async()=>{
@@ -646,6 +654,7 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
     return;
   }
   isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
+  if(session?.user?.email)document.getElementById("adminUserLabel").textContent=session.user.email;
   syncAdminAuthUI();
 });
 document.getElementById("passwordRecoveryForm").onsubmit=async e=>{
@@ -671,18 +680,39 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   const nameEn=String(f.get("nameEn")||"").trim()||nameRu;
   const price=Number(f.get("price"));
   const categoryKey=String(f.get("catKey")||"home");
+  const descriptionRu=String(f.get("descriptionRu")||"").trim();
+  const descriptionTj=String(f.get("descriptionTj")||"").trim();
+  const imageFile=f.get("productImage");
+  const errorBox=document.getElementById("authError");
   if(!nameRu||!Number.isFinite(price)||price<=0)return;
+  if(imageFile && imageFile.size>8*1024*1024){errorBox.textContent="Фото слишком большое. Максимальный размер — 8 МБ.";return;}
+  let storagePath="",imageUrl="";
+  if(imageFile && imageFile.size>0){
+    const ext=imageFile.type==="image/png"?"png":imageFile.type==="image/webp"?"webp":"jpg";
+    storagePath=crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await supabaseClient.storage.from("product-images").upload(storagePath,imageFile,{cacheControl:"3600",upsert:false,contentType:imageFile.type});
+    if(uploadError){errorBox.textContent="Не удалось загрузить фотографию: "+uploadError.message;return;}
+    imageUrl=supabaseClient.storage.from("product-images").getPublicUrl(storagePath).data.publicUrl;
+  }
   const {data,error}=await supabaseClient.from("products").insert({
     name_ru:nameRu,name_tj:nameTj,name_en:nameEn,category:categoryKey,
-    price,emoji:String(f.get("emoji")||"📦").trim()||"📦"
+    price,emoji:String(f.get("emoji")||"📦").trim()||"📦",
+    description_ru:descriptionRu,description_tj:descriptionTj,
+    image_url:imageUrl||null,storage_path:storagePath||null
   }).select("*").single();
-  if(error){document.getElementById("authError").textContent="Не удалось сохранить товар: "+error.message;return;}
+  if(error){
+    if(storagePath)await supabaseClient.storage.from("product-images").remove([storagePath]);
+    errorBox.textContent="Не удалось сохранить товар: "+error.message;return;
+  }
   remoteItems.unshift({
     id:data.id,catKey:data.category,created_at:data.created_at,
     n:{ru:data.name_ru,tj:data.name_tj||data.name_ru,en:data.name_en||data.name_ru},
-    p:Number(data.price),e:data.emoji||"📦",image_url:data.image_url||"",
+    p:Number(data.price),e:data.emoji||"📦",storage_path:data.storage_path||"",
+    image_url:data.image_url||(data.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+data.storage_path:""),
     description:{ru:data.description_ru||"",tj:data.description_tj||""}
   });
+  errorBox.textContent="Товар сохранён.";
+
   e.target.reset();
   e.target.emoji.value="📦";
   renderCats();renderProducts();renderAdminList();
