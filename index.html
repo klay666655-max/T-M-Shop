@@ -639,8 +639,11 @@ document.getElementById("forgotPasswordBtn").onclick=async()=>{
 };
 supabaseClient.auth.onAuthStateChange((_event,session)=>{
   if(_event==="PASSWORD_RECOVERY"){
+    isAdminAuthed=false;
     document.getElementById("passwordRecoveryForm").style.display="block";
     document.getElementById("adminLoginForm").style.display="none";
+    document.getElementById("adminContent").style.display="none";
+    return;
   }
   isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
   syncAdminAuthUI();
