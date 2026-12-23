@@ -143,6 +143,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <button type="submit" id="loginBtn" style="width:100%">Войти</button>
       <button type="button" class="btn-ghost" id="forgotPasswordBtn" style="width:100%;margin-top:8px">Забыли пароль? Восстановить по email</button>
     </form>
+    <form id="passwordRecoveryForm" style="display:none;margin-top:14px">
+      <label for="recoveryPassword">Новый пароль</label>
+      <input required minlength="8" type="password" id="recoveryPassword" autocomplete="new-password" placeholder="Не менее 8 символов" style="width:100%;padding:11px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px">
+      <button type="submit" style="width:100%">Сохранить новый пароль</button>
+    </form>
 
     <div id="adminContent" style="display:none">
       <div class="admin-topbar">
@@ -629,9 +634,20 @@ document.getElementById("forgotPasswordBtn").onclick=async()=>{
   errorBox.textContent=error?error.message:"Если email зарегистрирован, ссылка для восстановления отправлена на почту.";
 };
 supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  if(_event==="PASSWORD_RECOVERY"){
+    document.getElementById("passwordRecoveryForm").style.display="block";
+    document.getElementById("adminLoginForm").style.display="none";
+  }
   isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
   syncAdminAuthUI();
 });
+document.getElementById("passwordRecoveryForm").onsubmit=async e=>{
+  e.preventDefault();
+  const password=document.getElementById("recoveryPassword").value;
+  const {error}=await supabaseClient.auth.updateUser({password});
+  document.getElementById("authError").textContent=error?error.message:"Пароль обновлён. Теперь войдите с новым паролем.";
+  if(!error){await supabaseClient.auth.signOut();document.getElementById("passwordRecoveryForm").style.display="none";document.getElementById("adminLoginForm").style.display="block";e.target.reset();}
+};
 
 document.getElementById("logoutBtn").onclick=async()=>{
   await supabaseClient.auth.signOut();
@@ -743,6 +759,7 @@ supabaseClient.auth.getSession().then(({data})=>{
 });
 updateSeasonAnimation();
 setInterval(updateSeasonAnimation, 6*60*60*1000);
+setInterval(()=>{renderCats();renderProducts();},60*60*1000);
 loadProductsFromDatabase();
 </script>
 </body>
