@@ -629,6 +629,7 @@ function openProductDetails(id){
 
 function renderProducts(){
   updateFavoritesButton();
+  const title=document.getElementById("productsTitle");if(title)title.textContent=favoritesOnly?favoriteLabel():t().productsTitle;
   const items=getAllItems();
   const q=document.getElementById("search").value.toLowerCase();
   const list=items.filter(x=>{
@@ -880,6 +881,7 @@ const trackingOverlay=document.getElementById("trackingOverlay");
 const isAdminPage=location.pathname.endsWith("/admin.html")||location.pathname.endsWith("admin.html");
 const openAdminPanel=()=>{if(!isAdminPage){location.href="admin.html";return;}syncAdminAuthUI();adminOverlay.style.display="flex";};
 
+document.getElementById("toggleFavorites").onclick=()=>{favoritesOnly=!favoritesOnly;if(favoritesOnly)category="all";updateFavoritesButton();renderProducts();document.getElementById("productsTitle").textContent=favoritesOnly?favoriteLabel():t().productsTitle;};
 document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("openOrders").onclick=openTracking;
 document.getElementById("closeTracking").onclick=()=>trackingOverlay.style.display="none";
