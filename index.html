@@ -450,7 +450,6 @@ function applyLanguage(){
   document.getElementById("labelName").textContent=d.labelName;
   document.getElementById("inputName").placeholder=d.namePlaceholder;
   document.getElementById("labelPhone").textContent=d.labelPhone;
-  document.getElementById("labelPay").textContent=d.labelPay;
   document.getElementById("checkoutHint").textContent=d.checkoutHint;
 
   document.getElementById("quickTitle").textContent=d.quickTitle;
@@ -458,11 +457,8 @@ function applyLanguage(){
   document.getElementById("quickLabelName").textContent=d.labelName;
   document.getElementById("quickInputName").placeholder=d.namePlaceholder;
   document.getElementById("quickLabelPhone").textContent=d.labelPhone;
-  document.getElementById("quickLabelPay").textContent=d.labelPay;
 
-  document.querySelectorAll("[data-pay-group]").forEach(g=>{
-    g.querySelector('[data-pay="wa"]').textContent=d.payWaLabel;
-  });
+
 
   document.getElementById("adminTitle").textContent=d.adminTitle;
   document.getElementById("closeAdmin").textContent=d.close;
@@ -485,7 +481,7 @@ function applyLanguage(){
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
 
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
-  renderCats();renderProducts();updateCart();renderQuickSummary();syncPaymentUI();syncAdminAuthUI();updateSeasonAnimation();
+  renderCats();renderProducts();updateCart();renderQuickSummary();syncAdminAuthUI();updateSeasonAnimation();
 }
 
 function renderCats(){
@@ -527,7 +523,6 @@ function renderProducts(){
   document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>{
     quickItemId=b.dataset.wa;
     renderQuickSummary();
-    syncPaymentUI();
     quickOverlay.style.display="flex";
   });
 }
@@ -604,11 +599,8 @@ function renderAdminList(){
 
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
   payMethod=b.dataset.pay;
-  syncPaymentUI();
 });
 
-document.getElementById("copyCartRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
-document.getElementById("copyQuickRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
 
 document.getElementById("adminLoginForm").onsubmit=async e=>{
   e.preventDefault();
@@ -750,7 +742,7 @@ const quickOverlay=document.getElementById("quickOverlay");
 const adminOverlay=document.getElementById("adminOverlay");
 const openAdminPanel=()=>{syncAdminAuthUI();adminOverlay.style.display="flex";};
 
-document.getElementById("openCart").onclick=()=>{syncPaymentUI();cartOverlay.style.display="flex";};
+document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("closeCart").onclick=()=>cartOverlay.style.display="none";
 cartOverlay.onclick=e=>{if(e.target===cartOverlay)cartOverlay.style.display="none"};
 
