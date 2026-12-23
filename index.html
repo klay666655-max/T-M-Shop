@@ -74,6 +74,8 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="name" id="inputName" placeholder="Имя и фамилия">
       <label id="labelPhone">Телефон</label>
       <input required name="phone" id="inputPhone" type="tel" placeholder="+992 ...">
+      <label id="labelAddress">Адрес доставки в Душанбе</label>
+      <input required name="address" id="inputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
 
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
       <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
@@ -94,6 +96,8 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="name" id="quickInputName" placeholder="Имя и фамилия">
       <label id="quickLabelPhone">Телефон</label>
       <input required name="phone" id="quickInputPhone" type="tel" placeholder="+992 ...">
+      <label id="quickLabelAddress">Адрес доставки в Душанбе</label>
+      <input required name="address" id="quickInputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
 
       <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
     </form>
@@ -476,6 +480,8 @@ function applyLanguage(){
   document.getElementById("labelName").textContent=d.labelName;
   document.getElementById("inputName").placeholder=d.namePlaceholder;
   document.getElementById("labelPhone").textContent=d.labelPhone;
+  document.getElementById("labelAddress").textContent=lang==="tj"?"Суроғаи расонидан дар Душанбе":"Адрес доставки в Душанбе";
+  document.getElementById("inputAddress").placeholder=lang==="tj"?"Ноҳия, кӯча, хона, нишона":"Район, улица, дом, ориентир";
   document.getElementById("checkoutHint").textContent=d.checkoutHint;
 
   document.getElementById("quickTitle").textContent=d.quickTitle;
@@ -483,6 +489,8 @@ function applyLanguage(){
   document.getElementById("quickLabelName").textContent=d.labelName;
   document.getElementById("quickInputName").placeholder=d.namePlaceholder;
   document.getElementById("quickLabelPhone").textContent=d.labelPhone;
+  document.getElementById("quickLabelAddress").textContent=lang==="tj"?"Суроғаи расонидан дар Душанбе":"Адрес доставки в Душанбе";
+  document.getElementById("quickInputAddress").placeholder=lang==="tj"?"Ноҳия, кӯча, хона, нишона":"Район, улица, дом, ориентир";
 
 
 
@@ -546,7 +554,7 @@ async function lookupCustomerOrder(code,phone){
   renderOrderResult(order);
   return order;
 }
-async function createOrderAndSend(name,phone,rows,total){
+async function createOrderAndSend(name,phone,address,rows,total){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
     return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
@@ -555,7 +563,7 @@ async function createOrderAndSend(name,phone,rows,total){
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
   const {error}=await supabaseClient.from("orders").insert({
     tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
-    items:orderItems,total:Number(total),delivery_method:"delivery"
+    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:"delivery"
   });
   if(error){
     if(waWindow)waWindow.close();
@@ -571,7 +579,7 @@ async function createOrderAndSend(name,phone,rows,total){
   document.getElementById("trackingResult").innerHTML='<div class="quick-summary"><b>'+ct().created+'</b><p><b>'+ct().orderCode+': '+escapeHtml(code)+'</b></p><button type="button" class="btn-ghost" id="copyTrackingCode">'+ct().copy+'</button></div>';
   document.getElementById("copyTrackingCode").onclick=async()=>{await navigator.clipboard.writeText(code);document.getElementById("copyTrackingCode").textContent=ct().copied;};
   await lookupCustomerOrder(code,phone);
-  const message=t().waCart(name,phone,orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\n"),money(total))+"\nКод отслеживания: "+code;
+  const message="НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: "+name+"\nТелефон: "+phone+"\nАдрес доставки: "+address+"\n\nТовары:\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\n")+"\n\nИтого: "+money(total)+"\nКод отслеживания: "+code;
   const waUrl="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);
   if(waWindow)waWindow.location.href=waUrl;
 }
@@ -884,7 +892,7 @@ document.getElementById("checkout").onsubmit=async e=>{
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
   }).join("\n");
   const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
-  await createOrderAndSend(f.get("name"),f.get("phone"),rows,total);
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total);
 };
 
 document.getElementById("quickCheckout").onsubmit=async e=>{
@@ -892,7 +900,7 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
-  await createOrderAndSend(f.get("name"),f.get("phone"),[[x.id,1]],Number(x.p));
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),[[x.id,1]],Number(x.p));
 };
 
 applyLanguage();
