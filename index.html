@@ -26,9 +26,9 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
 @keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
 
 
-</style>
+.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}</style>
 </head>
-<body>
+<body class="admin-dashboard">
 <div id="seasonalLayer" aria-hidden="true"></div>
 <header>
   <div class="bar">
@@ -155,6 +155,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="btn-ghost" id="logoutBtn" style="padding:7px 12px;font-size:13px">Выйти</button>
       </div>
 
+      <nav class="admin-tabs" aria-label="Разделы администратора">
+        <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
+        <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
+      </nav>
+      <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
         <label id="labelNameRu">Название (RU)</label>
         <input required name="nameRu" placeholder="Например: Кофемашина">
@@ -188,8 +193,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       </form>
       <h3 id="adminListTitle" style="margin-top:24px">Добавленные товары</h3>
       <div id="adminItemsList"></div>
-      <h3 id="adminOrdersTitle" style="margin-top:26px">Заказы клиентов</h3>
-      <div id="adminOrdersList"></div>
+      </section>
+      <section class="admin-section" id="adminOrdersTab">
+        <h3 id="adminOrdersTitle" style="margin-top:20px">Заказы клиентов</h3>
+        <div id="adminOrdersList"></div>
+      </section>
     </div>
   </aside>
 </div>
@@ -467,6 +475,12 @@ async function renderAdminOrders(){
   });
 }
 
+document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+  document.getElementById("adminProductsTab").classList.toggle("active",btn.dataset.adminTab==="products");
+  document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
+  if(btn.dataset.adminTab==="orders")renderAdminOrders();
+}));
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
@@ -854,7 +868,8 @@ const quickOverlay=document.getElementById("quickOverlay");
 const adminOverlay=document.getElementById("adminOverlay");
 const productDetailsOverlay=document.getElementById("productDetailsOverlay");
 const trackingOverlay=document.getElementById("trackingOverlay");
-const openAdminPanel=()=>{syncAdminAuthUI();adminOverlay.style.display="flex";};
+const isAdminPage=location.pathname.endsWith("/admin.html")||location.pathname.endsWith("admin.html");
+const openAdminPanel=()=>{if(!isAdminPage){location.href="admin.html";return;}syncAdminAuthUI();adminOverlay.style.display="flex";};
 
 document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("openOrders").onclick=openTracking;
@@ -869,7 +884,7 @@ cartOverlay.onclick=e=>{if(e.target===cartOverlay)cartOverlay.style.display="non
 document.getElementById("closeQuick").onclick=()=>quickOverlay.style.display="none";
 quickOverlay.onclick=e=>{if(e.target===quickOverlay)quickOverlay.style.display="none"};
 
-document.getElementById("closeAdmin").onclick=()=>adminOverlay.style.display="none";
+document.getElementById("closeAdmin").onclick=()=>{if(isAdminPage)location.href="index.html";else adminOverlay.style.display="none";};
 adminOverlay.onclick=e=>{if(e.target===adminOverlay)adminOverlay.style.display="none"};
 
 document.addEventListener("keydown",e=>{
@@ -887,7 +902,7 @@ document.getElementById("logoBtn").onclick=()=>{
   if(logoClicks>=5){logoClicks=0;openAdminPanel();}
 };
 
-if(location.hash==="#admin")openAdminPanel();
+if(isAdminPage||location.hash==="#admin")openAdminPanel();
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin")openAdminPanel();});
 
 document.getElementById("checkout").onsubmit=async e=>{
