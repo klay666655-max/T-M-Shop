@@ -19,9 +19,17 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
 .empty{padding:30px;text-align:center;color:var(--muted);background:white;border-radius:14px}.overlay{display:none;position:fixed;inset:0;background:#10182888;z-index:5;justify-content:flex-end}.panel{background:white;width:min(460px,100%);height:100%;padding:22px;overflow:auto}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.close{background:#eef1f7;color:#344054}.cartrow,.adminrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:13px 0}.cartrow button{padding:4px 9px;background:#eef1f7;color:#344054}.total{font-size:20px;font-weight:800;margin:18px 0}.checkout input,.checkout select,.admin-form input,.admin-form select,.login-form input{width:100%;padding:11px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.checkout label,.admin-form label,.login-form label{font-size:13px;font-weight:650;display:block}.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}.pay-chip{background:#f5f7fb;color:#172033;border:1px solid var(--line);padding:10px 8px;border-radius:10px;font-size:13px;font-weight:700}.pay-chip.active[data-pay="wa"]{background:#e7f9ee;border-color:var(--wa);color:#127a3b}.pay-chip.active[data-pay="alif"]{background:#e6f7f1;border-color:var(--alif);color:#067647}.pay-chip.active[data-pay="dc"]{background:#fff2e8;border-color:var(--dc);color:#b54708}.pay-box{background:#f8f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px}.pay-box b{display:block;margin-bottom:4px}.pay-num{font-size:16px;font-weight:800;color:var(--ink);user-select:all}.copy-btn{margin-top:8px;padding:7px 11px;font-size:12px;background:#eef1f7;color:#172033}.checkout button[type="submit"]{width:100%;background:var(--wa)}.quick-summary{background:#f5f7fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0;font-size:14px}.admin-actions{display:flex;gap:8px;margin-top:6px}.admin-actions button{flex:1}.btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 10px;border-radius:8px;font-size:13px}.btn-ghost{background:#eef1f7;color:#344054}.auth-error{color:#b91c1c;font-size:13px;font-weight:600;margin:-4px 0 10px;min-height:18px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;background:#f5f7fb;border-radius:12px}footer{text-align:center;padding:30px;color:var(--muted);font-size:13px}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}.bar{flex-wrap:wrap}.search{order:4;flex-basis:100%}.hero{padding:25px}.hero .art{font-size:60px}}
 @media(max-width:420px){main{padding:0 13px}.bar{padding:12px 13px}.grid{gap:10px}.product{padding:9px}.pic{height:115px;font-size:48px}}
+
+.season-badge{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 11px;border:1px solid #ffffff45;border-radius:999px;background:#ffffff18;color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+#seasonalLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.season-particle{position:absolute;top:-9vh;left:var(--x);font-size:var(--s);opacity:.38;animation:seasonFall var(--dur) linear var(--delay) infinite;filter:drop-shadow(0 2px 3px #17203322)}
+@keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.season-particle{animation:none;display:none}}
+
 </style>
 </head>
 <body>
+<div id="seasonalLayer" aria-hidden="true"></div>
 <header>
   <div class="bar">
     <div class="logo" id="logoBtn">Т. М <span>Shop</span></div>
@@ -39,6 +47,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     <div>
       <h1 id="heroTitle">Покупки проще. Выбор больше.</h1>
       <p id="heroSub">Товары для дома, техники, красоты и повседневной жизни.</p>
+      <div class="season-badge" id="seasonBadge" aria-live="polite">🌸 Весна</div>
     </div>
     <div class="art">🛍️</div>
   </section>
@@ -343,6 +352,28 @@ let quickItemId=null;
 let category="all",cart={};
 
 const t=()=>i18n[lang];
+
+function updateSeasonAnimation(){
+  const month=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dushanbe",month:"numeric"}).format(new Date()));
+  const seasons=[
+    {key:"winter",icon:"❄️",label:{ru:"Зима",tj:"Зимистон",en:"Winter"},particles:["❄️","❄️","✳️","🌨️"]},
+    {key:"spring",icon:"🌸",label:{ru:"Весна",tj:"Баҳор",en:"Spring"},particles:["🌸","🌷","🌼","🍃"]},
+    {key:"summer",icon:"☀️",label:{ru:"Лето",tj:"Тобистон",en:"Summer"},particles:["☀️","🌻","🍃","✨"]},
+    {key:"autumn",icon:"🍂",label:{ru:"Осень",tj:"Тирамоҳ",en:"Autumn"},particles:["🍂","🍁","🍃","🌰"]}
+  ];
+  const season=month===12||month<=2?seasons[0]:month<=5?seasons[1]:month<=8?seasons[2]:seasons[3];
+  const badge=document.getElementById("seasonBadge");
+  if(badge)badge.textContent=season.icon+" "+season.label[lang];
+  const layer=document.getElementById("seasonalLayer");
+  if(!layer)return;
+  layer.dataset.season=season.key;
+  layer.innerHTML=Array.from({length:14},(_,i)=>{
+    const symbol=season.particles[i%season.particles.length];
+    const x=(i*37+7)%100, size=16+(i%4)*6, duration=13+(i%7)*2, delay=-(i*2.7);
+    const drift=((i%2?1:-1)*(18+(i%5)*11))+"px";
+    return '<span class="season-particle" style="--x:'+x+'%;--s:'+size+'px;--dur:'+duration+'s;--delay:'+delay+'s;--drift:'+drift+'">'+symbol+'</span>';
+  }).join("");
+}
 const money=n=>Number(n).toLocaleString(t().locale)+" "+t().currency;
 const pickName=x=>x.n[lang]||x.n.ru||x.n.en||x.n.tj;
 function sendToWA(msg){window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");}
@@ -682,6 +713,8 @@ document.getElementById("quickCheckout").onsubmit=e=>{
 };
 
 applyLanguage();
+updateSeasonAnimation();
+setInterval(updateSeasonAnimation, 6*60*60*1000);
 loadProductsFromDatabase();
 </script>
 </body>
