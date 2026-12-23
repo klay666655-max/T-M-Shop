@@ -136,11 +136,12 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     <form class="login-form" id="adminLoginForm" style="margin-top:18px">
       <h3 id="loginTitle" style="margin:0 0 12px">Вход в панель</h3>
       <label id="labelLogin">Логин</label>
-      <input required name="login" id="loginInput" autocomplete="username" placeholder="tahmina">
+      <input required type="email" name="login" id="loginInput" autocomplete="username" placeholder="klay666655@gmail.com">
       <label id="labelPassword">Пароль</label>
       <input required type="password" name="password" id="passwordInput" autocomplete="current-password" placeholder="•••••••••">
       <div class="auth-error" id="authError"></div>
       <button type="submit" id="loginBtn" style="width:100%">Войти</button>
+      <button type="button" class="btn-ghost" id="forgotPasswordBtn" style="width:100%;margin-top:8px">Забыли пароль? Восстановить по email</button>
     </form>
 
     <div id="adminContent" style="display:none">
@@ -164,7 +165,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <option value="clothes">Одежда</option>
           <option value="beauty">Красота</option>
           <option value="kids">Дети и малыши</option>
-          <option value="new">Новинки</option>
         </select>
         <label id="labelPrice">Цена</label>
         <input required type="number" min="1" step="any" name="price" placeholder="150">
@@ -191,8 +191,7 @@ const DC_REQUISITES=`DC: ${CARD_NUMBER}`;
 
 const STORAGE_CUSTOM_ITEMS="tm_custom_items_v1";
 const SESSION_AUTH_KEY="tm_admin_auth_v1";
-const ADMIN_LOGIN="tahmina";
-const ADMIN_PASS="907703232";
+// Администратор входит через Supabase Auth; пароль в исходном коде не хранится.
 
 const i18n={
   ru:{
@@ -221,7 +220,7 @@ const i18n={
     checkoutHint:"После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».",
     alertEmpty:"Сначала добавьте товары в корзину.",
     footer:"Т. М. Shop · Доставка только по Душанбе · Заказы через WhatsApp",
-    adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Логин",labelPassword:"Пароль",
+    adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Email администратора",labelPassword:"Пароль",
     loginBtn:"Войти",logoutBtn:"Выйти",authError:"Неверный логин или пароль.",
     labelNameRu:"Название (RU)",labelNameTj:"Название (TJ)",
     labelNameEn:"Название (EN)",labelCat:"Категория",labelPrice:"Цена",labelEmoji:"Эмодзи / иконка",
@@ -258,7 +257,7 @@ const i18n={
     checkoutHint:"Пас аз пахши тугма WhatsApp бо паёми тайёр кушода мешавад. Фармоишро санҷед ва «Фиристодан»-ро пахш кунед.",
     alertEmpty:"Аввал молҳоро ба сабад илова кунед.",
     footer:"Т. М. Shop · Расонидан танҳо дар Душанбе · Фармоиш тавассути WhatsApp",
-    adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Логин",labelPassword:"Парол",
+    adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Email-и администратор",labelPassword:"Рамз",
     loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Логин ё парол нодуруст аст.",
     labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
     labelNameEn:"Ном (EN)",labelCat:"Категория",labelPrice:"Нарх",labelEmoji:"Эмодзи / иконка",
@@ -295,7 +294,7 @@ const i18n={
     checkoutHint:"After clicking the button, WhatsApp will open with a ready message. Check your order and press Send.",
     alertEmpty:"Please add items to your cart first.",
     footer:"T. M Shop · Delivery in Dushanbe only · Orders via WhatsApp",
-    adminTitle:"Admin Panel",loginTitle:"Admin Login",labelLogin:"Login",labelPassword:"Password",
+    adminTitle:"Admin Panel",loginTitle:"Admin Login",labelLogin:"Admin email",labelPassword:"Password",
     loginBtn:"Sign in",logoutBtn:"Log out",authError:"Invalid login or password.",
     labelNameRu:"Name (RU)",labelNameTj:"Name (TJ)",
     labelNameEn:"Name (EN)",labelCat:"Category",labelPrice:"Price",labelEmoji:"Emoji / icon",
@@ -349,7 +348,7 @@ async function loadProductsFromDatabase(){
 const saveCustomItems=()=>localStorage.setItem(STORAGE_CUSTOM_ITEMS,JSON.stringify(customItems));
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
-let isAdminAuthed=sessionStorage.getItem(SESSION_AUTH_KEY)==="1";
+let isAdminAuthed=false;
 let lang=localStorage.getItem("tm_lang")||"ru";
 if(!i18n[lang])lang="ru";
 let payMethod="wa";
@@ -603,28 +602,44 @@ document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
 document.getElementById("copyCartRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
 document.getElementById("copyQuickRequisitesBtn").onclick=e=>copyRequisites(payMethod,e.currentTarget);
 
-document.getElementById("adminLoginForm").onsubmit=e=>{
+document.getElementById("adminLoginForm").onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target);
-  const login=String(f.get("login")||"").trim();
-  const pass=String(f.get("password")||"");
-  if(login===ADMIN_LOGIN&&pass===ADMIN_PASS){
-    isAdminAuthed=true;
-    sessionStorage.setItem(SESSION_AUTH_KEY,"1");
-    e.target.reset();
+  const email=String(f.get("login")||"").trim();
+  const password=String(f.get("password")||"");
+  const errorBox=document.getElementById("authError");
+  errorBox.textContent="Проверяем доступ…";
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error||data.user?.app_metadata?.role!=="admin"){
+    await supabaseClient.auth.signOut();
+    isAdminAuthed=false;
+    errorBox.textContent=error?.message||"У этой учётной записи нет прав администратора.";
     syncAdminAuthUI();
-  }else{
-    document.getElementById("authError").textContent=t().authError;
+    return;
   }
+  isAdminAuthed=true;
+  e.target.reset();
+  syncAdminAuthUI();
 };
+document.getElementById("forgotPasswordBtn").onclick=async()=>{
+  const email=String(document.getElementById("loginInput").value||"").trim();
+  const errorBox=document.getElementById("authError");
+  if(!email){errorBox.textContent="Сначала укажите email администратора.";return;}
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+  errorBox.textContent=error?error.message:"Если email зарегистрирован, ссылка для восстановления отправлена на почту.";
+};
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
+  syncAdminAuthUI();
+});
 
-document.getElementById("logoutBtn").onclick=()=>{
+document.getElementById("logoutBtn").onclick=async()=>{
+  await supabaseClient.auth.signOut();
   isAdminAuthed=false;
-  sessionStorage.removeItem(SESSION_AUTH_KEY);
   syncAdminAuthUI();
 };
 
-document.getElementById("addProductForm").onsubmit=e=>{
+document.getElementById("addProductForm").onsubmit=async e=>{
   e.preventDefault();
   if(!isAdminAuthed){syncAdminAuthUI();return;}
   const f=new FormData(e.target);
@@ -632,16 +647,19 @@ document.getElementById("addProductForm").onsubmit=e=>{
   const nameTj=String(f.get("nameTj")||"").trim()||nameRu;
   const nameEn=String(f.get("nameEn")||"").trim()||nameRu;
   const price=Number(f.get("price"));
+  const categoryKey=String(f.get("catKey")||"home");
   if(!nameRu||!Number.isFinite(price)||price<=0)return;
-  const newItem={
-    id:Date.now(),
-    catKey:String(f.get("catKey")||"home"),
-    n:{ru:nameRu,tj:nameTj,en:nameEn},
-    p:price,
-    e:String(f.get("emoji")||"📦").trim()||"📦"
-  };
-  customItems.push(newItem);
-  saveCustomItems();
+  const {data,error}=await supabaseClient.from("products").insert({
+    name_ru:nameRu,name_tj:nameTj,name_en:nameEn,category:categoryKey,
+    price,emoji:String(f.get("emoji")||"📦").trim()||"📦"
+  }).select("*").single();
+  if(error){document.getElementById("authError").textContent="Не удалось сохранить товар: "+error.message;return;}
+  remoteItems.unshift({
+    id:data.id,catKey:data.category,created_at:data.created_at,
+    n:{ru:data.name_ru,tj:data.name_tj||data.name_ru,en:data.name_en||data.name_ru},
+    p:Number(data.price),e:data.emoji||"📦",image_url:data.image_url||"",
+    description:{ru:data.description_ru||"",tj:data.description_tj||""}
+  });
   e.target.reset();
   e.target.emoji.value="📦";
   renderCats();renderProducts();renderAdminList();
@@ -718,6 +736,11 @@ document.getElementById("quickCheckout").onsubmit=e=>{
 };
 
 applyLanguage();
+supabaseClient.auth.getSession().then(({data})=>{
+  const user=data.session?.user;
+  isAdminAuthed=!!user&&user.app_metadata?.role==="admin";
+  syncAdminAuthUI();
+});
 updateSeasonAnimation();
 setInterval(updateSeasonAnimation, 6*60*60*1000);
 loadProductsFromDatabase();
