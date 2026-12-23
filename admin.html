@@ -759,7 +759,7 @@ async function translateProductNames(sourceLang=null,sourceText=null){
   let translatedCount=0;
   await Promise.all(targets.map(async([targetLang,input])=>{
     try{
-      const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+targetLang+"&dt=t&q="+encodeURIComponent(sourceText);
+      const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl="+sourceLang+"&tl="+targetLang+"&dt=t&q="+encodeURIComponent(sourceText);
       const response=await fetch(url);
       if(!response.ok)throw new Error("Translation request failed");
       const data=await response.json();
@@ -797,7 +797,7 @@ async function translateProductDescriptions(sourceLang=null,sourceText=null){
   let translatedCount=0;
   await Promise.all(targets.map(async([targetLang,input])=>{
     try{
-      const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+targetLang+"&dt=t&q="+encodeURIComponent(sourceText);
+      const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl="+sourceLang+"&tl="+targetLang+"&dt=t&q="+encodeURIComponent(sourceText);
       const response=await fetch(url);
       if(!response.ok)throw new Error("Translation request failed");
       const data=await response.json();
