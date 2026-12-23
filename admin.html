@@ -189,6 +189,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <p id="productDescriptionTranslateHint" class="muted" style="margin:-4px 0 12px">Описание на втором языке заполнится автоматически. Перевод можно отредактировать вручную.</p>
         <label for="productImage">Фотография товара (JPG, PNG или WebP; до 8 МБ)</label>
         <input id="productImage" name="productImage" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:5px 0 12px">
+        <div id="editProductPhotoPreview" style="display:none;align-items:center;gap:12px;padding:10px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px">
+          <img id="editProductPhoto" src="" alt="Текущее фото товара" style="width:76px;height:76px;object-fit:contain;border-radius:9px;background:#f0f3fa">
+          <span id="editProductPhotoHint" class="muted">Текущее фото сохранится, если не выбрать новое.</span>
+        </div>
         <div class="admin-actions">
           <button type="submit" id="addProductBtn">Добавить товар</button>
           <button type="button" class="btn-ghost" id="resetCatalogBtn">Сброс</button>
@@ -665,6 +669,7 @@ function renderAdminList(){
     if(!x)return;
     editingProductId=x.id;
     const form=document.getElementById("addProductForm");
+    form.elements.productImage.value="";
     form.elements.nameRu.value=x.n.ru||"";
     form.elements.nameTj.value=x.n.tj||"";
         form.elements.catKey.value=x.catKey||"home";
@@ -674,6 +679,10 @@ function renderAdminList(){
     form.elements.descriptionTj.value=x.description?.tj||"";
     document.getElementById("addProductBtn").textContent=t().saveEditBtn;
     document.getElementById("resetCatalogBtn").textContent=t().cancelEditBtn;
+    const photoPreview=document.getElementById("editProductPhotoPreview");
+    const photoUrl=x.image_url||"";
+    photoPreview.style.display=photoUrl?"flex":"none";
+    document.getElementById("editProductPhoto").src=photoUrl;
     form.scrollIntoView({behavior:"smooth",block:"start"});
   });
   box.querySelectorAll("[data-remote-del]").forEach(b=>b.onclick=async()=>{
@@ -934,13 +943,15 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   editingProductId=null;
   e.target.reset();
   e.target.emoji.value="📦";
+  document.getElementById("editProductPhotoPreview").style.display="none";
+  document.getElementById("editProductPhoto").removeAttribute("src");
   document.getElementById("addProductBtn").textContent=t().addProductBtn;
   document.getElementById("resetCatalogBtn").textContent=t().resetCatalogBtn;
   renderCats();renderProducts();renderAdminList();
 };
 
 document.getElementById("resetCatalogBtn").onclick=()=>{
-  if(editingProductId){editingProductId=null;const form=document.getElementById("addProductForm");form.reset();form.elements.emoji.value="📦";document.getElementById("addProductBtn").textContent=t().addProductBtn;document.getElementById("resetCatalogBtn").textContent=t().resetCatalogBtn;document.getElementById("authError").textContent="Редактирование отменено.";return;}
+  if(editingProductId){editingProductId=null;const form=document.getElementById("addProductForm");form.reset();form.elements.emoji.value="📦";document.getElementById("editProductPhotoPreview").style.display="none";document.getElementById("editProductPhoto").removeAttribute("src");document.getElementById("addProductBtn").textContent=t().addProductBtn;document.getElementById("resetCatalogBtn").textContent=t().resetCatalogBtn;document.getElementById("authError").textContent="Редактирование отменено.";return;}
   if(!isAdminAuthed||!customItems.length)return;
   if(!confirm(t().confirmReset))return;
   customItems.forEach(x=>delete cart[x.id]);
