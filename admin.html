@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Т. М. Shop — интернет-магазин</title>
+<style>
+:root{--ink:#172033;--muted:#697386;--brand:#2457e6;--wa:#25d366;--alif:#00a86b;--dc:#ff6b00;--bg:#f5f7fb;--line:#e7eaf1}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.bar{max-width:1120px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.logo{font-size:22px;font-weight:850;letter-spacing:-.7px;white-space:nowrap;user-select:none;cursor:pointer}.logo span{color:var(--brand)}
+.search{flex:1;display:flex}.search input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#f8f9fc}
+.lang-switch{display:flex;gap:4px;background:#f0f3fa;padding:4px;border-radius:10px}.lang-switch button{padding:6px 10px;border-radius:7px;background:transparent;color:#344054;font-size:13px;font-weight:700}.lang-switch button.active{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:11px 15px;background:var(--brand);color:white;font-weight:650}.cart{white-space:nowrap}
+main{max-width:1120px;margin:28px auto;padding:0 20px}.hero{background:linear-gradient(115deg,#162b65,#315ee6);color:white;border-radius:22px;padding:34px;display:flex;justify-content:space-between;align-items:center;gap:20px;overflow:hidden}
+.hero h1{font-size:clamp(27px,4vw,42px);line-height:1.1;margin:0 0 12px;max-width:560px}.hero p{margin:0;color:#dce5ff}.hero .art{font-size:88px;filter:drop-shadow(0 12px 20px #10245b)}
+h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.cats button{background:white;color:#344054;border:1px solid var(--line);font-weight:600}.cats button.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.product{background:white;border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column}.product{cursor:pointer;transition:transform .15s,box-shadow .15s}.product:active{transform:scale(.99)}.pic{height:145px;border-radius:12px;background:#f0f3fa;display:grid;place-items:center;font-size:58px}.product h3{font-size:15px;margin:12px 0 4px}.muted{color:var(--muted);font-size:13px}.price{font-size:18px;font-weight:800;margin:10px 0}
+.actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}.product button{width:100%}.btn-wa{background:var(--wa);color:#fff}
+.empty{padding:30px;text-align:center;color:var(--muted);background:white;border-radius:14px}.overlay{display:none;position:fixed;inset:0;background:#10182888;z-index:5;justify-content:flex-end}.panel{background:white;width:min(460px,100%);height:100%;padding:22px;overflow:auto}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.close{background:#eef1f7;color:#344054}.cartrow,.adminrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:13px 0}.cartrow button{padding:4px 9px;background:#eef1f7;color:#344054}.total{font-size:20px;font-weight:800;margin:18px 0}.checkout input,.checkout select,.admin-form input,.admin-form select,.login-form input{width:100%;padding:11px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.checkout label,.admin-form label,.login-form label{font-size:13px;font-weight:650;display:block}.pay-methods{display:grid;grid-template-columns:1fr;gap:8px;margin:6px 0 12px}.pay-chip{background:#f5f7fb;color:#172033;border:1px solid var(--line);padding:10px 8px;border-radius:10px;font-size:13px;font-weight:700}.pay-chip.active[data-pay="wa"]{background:#e7f9ee;border-color:var(--wa);color:#127a3b}.pay-chip.active[data-pay="alif"]{background:#e6f7f1;border-color:var(--alif);color:#067647}.pay-chip.active[data-pay="dc"]{background:#fff2e8;border-color:var(--dc);color:#b54708}.pay-box{background:#f8f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px}.pay-box b{display:block;margin-bottom:4px}.pay-num{font-size:16px;font-weight:800;color:var(--ink);user-select:all}.copy-btn{margin-top:8px;padding:7px 11px;font-size:12px;background:#eef1f7;color:#172033}.checkout button[type="submit"]{width:100%;background:var(--wa)}.quick-summary{background:#f5f7fb;border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0;font-size:14px}.admin-actions{display:flex;gap:8px;margin-top:6px}.admin-actions button{flex:1}.btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 10px;border-radius:8px;font-size:13px}.btn-ghost{background:#eef1f7;color:#344054}.auth-error{color:#b91c1c;font-size:13px;font-weight:600;margin:-4px 0 10px;min-height:18px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;background:#f5f7fb;border-radius:12px}footer{text-align:center;padding:30px;color:var(--muted);font-size:13px}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,1fr)}.bar{flex-wrap:wrap}.search{order:4;flex-basis:100%}.hero{padding:25px}.hero .art{font-size:60px}}
+@media(max-width:420px){main{padding:0 13px}.bar{padding:12px 13px}.grid{gap:10px}.product{padding:9px}.pic{height:115px;font-size:48px}}
+
+.season-badge{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 11px;border:1px solid #ffffff45;border-radius:999px;background:#ffffff18;color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+#seasonalLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.season-particle{position:absolute;top:-9vh;left:var(--x);font-size:var(--s);opacity:.38;animation:seasonFall var(--dur) linear var(--delay) infinite;filter:drop-shadow(0 2px 3px #17203322)}
+@keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
+
+
+.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}</style>
+</head>
+<body class="admin-dashboard">
+<div id="seasonalLayer" aria-hidden="true"></div>
+<header>
+  <div class="bar">
+    <div class="logo" id="logoBtn">Т. М <span>Shop</span></div>
+    <div class="search"><input id="search" placeholder="Найти товар..." aria-label="Поиск товаров"></div>
+    <div class="lang-switch" id="langSwitch">
+      <button type="button" data-lang="ru">RU</button>
+      <button type="button" data-lang="tj">TJ</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+    <button type="button" class="btn-ghost" id="openOrders">📦 <span id="ordersButtonLabel">Мои заказы</span></button>
+    <button type="button" class="cart" id="openCart">🛒 <span id="cartLabel">Корзина</span> <b id="count">0</b></button>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1 id="heroTitle">Покупки проще. Выбор больше.</h1>
+      <p id="heroSub">Товары для дома, техники, красоты и повседневной жизни.</p>
+      <div class="season-badge" id="seasonBadge" aria-live="polite">🌸 Весна</div>
+    </div>
+    <div class="art">🛍️</div>
+  </section>
+  <h2 id="catsTitle">Категории</h2>
+  <nav class="cats" id="cats"></nav>
+  <h2 id="productsTitle">Популярные товары</h2>
+  <section class="grid" id="products"></section>
+</main>
+<footer id="footerText">Т. М. Shop · Доставка только по Душанбе · Заказы через WhatsApp</footer>
+
+<!-- Корзина -->
+<div class="overlay" id="overlay">
+  <aside class="panel">
+    <div class="panelhead">
+      <h2 style="margin:0" id="cartTitle">Ваша корзина</h2>
+      <button type="button" class="close" id="closeCart">Закрыть ✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="total" id="total">Итого: 0 сомони</div>
+    <form class="checkout" id="checkout">
+      <h3 id="checkoutTitle">Оформление заказа</h3>
+      <label id="labelName">Ваше имя</label>
+      <input required name="name" id="inputName" placeholder="Имя и фамилия">
+      <label id="labelPhone">Телефон</label>
+      <input required name="phone" id="inputPhone" type="tel" placeholder="+992 ...">
+
+      <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
+      <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
+    </form>
+  </aside>
+</div>
+
+<!-- Быстрый заказ товара с показом реквизитов -->
+<div class="overlay" id="quickOverlay">
+  <aside class="panel">
+    <div class="panelhead">
+      <h2 style="margin:0" id="quickTitle">Заказ товара</h2>
+      <button type="button" class="close" id="closeQuick">Закрыть ✕</button>
+    </div>
+    <div class="quick-summary" id="quickSummary"></div>
+    <form class="checkout" id="quickCheckout">
+      <label id="quickLabelName">Ваше имя</label>
+      <input required name="name" id="quickInputName" placeholder="Имя и фамилия">
+      <label id="quickLabelPhone">Телефон</label>
+      <input required name="phone" id="quickInputPhone" type="tel" placeholder="+992 ...">
+
+      <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
+    </form>
+  </aside>
+</div>
+
+<!-- Карточка товара: подробности -->
+<div class="overlay" id="productDetailsOverlay">
+  <aside class="panel">
+    <div class="panelhead"><h2 style="margin:0" id="productDetailsTitle">Товар</h2><button type="button" class="close" id="closeProductDetails">Закрыть ✕</button></div>
+    <div id="productDetailsBody"></div>
+  </aside>
+</div>
+
+<!-- Отслеживание заказа -->
+<div class="overlay" id="trackingOverlay">
+  <aside class="panel">
+    <div class="panelhead"><h2 style="margin:0" id="trackingTitle">Мои заказы</h2><button type="button" class="close" id="closeTracking">Закрыть ✕</button></div>
+    <p class="muted" id="trackingHelp">Введите номер телефона и код заказа, полученный после оформления.</p>
+    <form class="checkout" id="trackingForm">
+      <label id="trackingPhoneLabel">Номер телефона</label>
+      <input required type="tel" id="trackingPhone" placeholder="+992 ...">
+      <label id="trackingCodeLabel">Код заказа</label>
+      <input required id="trackingCode" minlength="16" maxlength="16" autocomplete="off" placeholder="16 символов">
+      <button type="submit" id="trackingSubmit" style="width:100%">Показать заказ</button>
+    </form>
+    <div id="trackingResult" aria-live="polite"></div>
+    <a id="trackingWhatsAppLink" class="btn-wa" style="display:none;text-align:center;text-decoration:none;padding:12px;border-radius:10px;margin-top:12px" target="_blank" rel="noopener">Открыть WhatsApp</a>
+  </aside>
+</div>
+
+<!-- Скрытая панель администратора -->
+<div class="overlay" id="adminOverlay">
+  <aside class="panel">
+    <div class="panelhead">
+      <h2 style="margin:0" id="adminTitle">Панель администратора</h2>
+      <button type="button" class="close" id="closeAdmin">Закрыть ✕</button>
+    </div>
+
+    <form class="login-form" id="adminLoginForm" style="margin-top:18px">
+      <h3 id="loginTitle" style="margin:0 0 12px">Вход в панель</h3>
+      <label id="labelLogin">Логин</label>
+      <input required type="email" name="login" id="loginInput" autocomplete="username" placeholder="klay666655@gmail.com">
+      <label id="labelPassword">Пароль</label>
+      <input required type="password" name="password" id="passwordInput" autocomplete="current-password" placeholder="•••••••••">
+      <div class="auth-error" id="authError"></div>
+      <button type="submit" id="loginBtn" style="width:100%">Войти</button>
+      <button type="button" class="btn-ghost" id="forgotPasswordBtn" style="width:100%;margin-top:8px">Забыли пароль? Восстановить по email</button>
+    </form>
+    <form id="passwordRecoveryForm" style="display:none;margin-top:14px">
+      <label for="recoveryPassword">Новый пароль</label>
+      <input required minlength="8" type="password" id="recoveryPassword" autocomplete="new-password" placeholder="Не менее 8 символов" style="width:100%;padding:11px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px">
+      <button type="submit" style="width:100%">Сохранить новый пароль</button>
+    </form>
+
+    <div id="adminContent" style="display:none">
+      <div class="admin-topbar">
+        <span class="muted"><b id="adminUserLabel">tahmina</b></span>
+        <button type="button" class="btn-ghost" id="logoutBtn" style="padding:7px 12px;font-size:13px">Выйти</button>
+      </div>
+
+      <nav class="admin-tabs" aria-label="Разделы администратора">
+        <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
+        <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
+      </nav>
+      <section class="admin-section active" id="adminProductsTab">
+      <form class="admin-form" id="addProductForm" style="margin-top:16px">
+        <label id="labelNameRu">Название (RU)</label>
+        <input required name="nameRu" placeholder="Например: Кофемашина">
+        <label id="labelNameTj">Название (TJ)</label>
+        <input name="nameTj" placeholder="Масалан: Қаҳваҷӯш">
+        <label id="labelNameEn">Название (EN)</label>
+        <input name="nameEn" placeholder="E.g. Coffee Maker">
+        <label id="labelCat">Категория</label>
+        <select name="catKey" id="adminCatSelect">
+          <option value="electronics">Электроника</option>
+          <option value="accessories">Аксессуары</option>
+          <option value="home">Дом</option>
+          <option value="clothes">Одежда</option>
+          <option value="beauty">Красота</option>
+          <option value="kids">Дети и малыши</option>
+        </select>
+        <label id="labelPrice">Цена</label>
+        <input required type="number" min="1" step="any" name="price" placeholder="150">
+        <label id="labelEmoji">Эмодзи / иконка</label>
+        <input name="emoji" value="📦" maxlength="4">
+        <label for="descriptionRu">Описание товара (RU)</label>
+        <textarea id="descriptionRu" name="descriptionRu" rows="3" placeholder="Характеристики, размер, материал, комплектация..." style="width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></textarea>
+        <label for="descriptionTj">Тавсифи мол (TJ)</label>
+        <textarea id="descriptionTj" name="descriptionTj" rows="3" placeholder="Хусусиятҳо, андоза, мавод ва маҷмӯа..." style="width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></textarea>
+        <label for="productImage">Фотография товара (JPG, PNG или WebP; до 8 МБ)</label>
+        <input id="productImage" name="productImage" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:5px 0 12px">
+        <div class="admin-actions">
+          <button type="submit" id="addProductBtn">Добавить товар</button>
+          <button type="button" class="btn-ghost" id="resetCatalogBtn">Сброс</button>
+        </div>
+      </form>
+      <h3 id="adminListTitle" style="margin-top:24px">Добавленные товары</h3>
+      <div id="adminItemsList"></div>
+      </section>
+      <section class="admin-section" id="adminOrdersTab">
+        <h3 id="adminOrdersTitle" style="margin-top:20px">Заказы клиентов</h3>
+        <div id="adminOrdersList"></div>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const supabaseClient=window.supabase.createClient("https://emaiqkavwscjmqqxkuki.supabase.co","sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM");
+const WA_PHONE="992907703232";
+const CARD_NUMBER="907703232";
+const ALIF_REQUISITES=`Alif: ${CARD_NUMBER}`;
+const DC_REQUISITES=`DC: ${CARD_NUMBER}`;
+
+const STORAGE_CUSTOM_ITEMS="tm_custom_items_v1";
+const SESSION_AUTH_KEY="tm_admin_auth_v1";
+// Администратор входит через Supabase Auth; пароль в исходном коде не хранится.
+
+const i18n={
+  ru:{
+    docTitle:"Т. М. Shop — интернет-магазин",
+    searchPlaceholder:"Найти товар...",searchAria:"Поиск товаров",
+    cart:"Корзина",
+    heroTitle:"Покупки проще. Выбор больше.",
+    heroSub:"Товары для дома, техники, красоты и повседневной жизни.",
+    catsTitle:"Категории",productsTitle:"Популярные товары",all:"Все",
+    addToCart:"Добавить в корзину",orderWa:"Заказать в WhatsApp",
+    quickTitle:"Заказ товара",
+    nothingFound:"Ничего не найдено. Попробуйте другой запрос.",
+    cartTitle:"Ваша корзина",close:"Закрыть ✕",emptyCart:"Корзина пока пуста.",
+    total:"Итого",currency:"сомони",
+    checkoutTitle:"Оформление заказа",labelName:"Ваше имя",namePlaceholder:"Имя и фамилия",
+    labelPhone:"Телефон",labelPay:"Способ оплаты",
+    payWaLabel:"WhatsApp",payAlifLabel:"Alif",payDcLabel:"DC",
+    payAlifShort:"Карта Alif",payDcShort:"Карта DC",
+    alifTitle:"Реквизиты для оплаты Alif",
+    dcTitle:"Реквизиты для оплаты DC",
+    payHint:"Переведите сумму заказа по указанному номеру и отправьте подтверждение в WhatsApp.",
+    copyBtn:"Копировать реквизиты",copiedBtn:"Скопировано ✓",
+    submitBtn:"Отправить заказ в WhatsApp",
+    submitAlifBtn:"Подтвердить оплату Alif в WhatsApp",
+    submitDcBtn:"Подтвердить оплату DC в WhatsApp",
+    checkoutHint:"После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».",
+    alertEmpty:"Сначала добавьте товары в корзину.",
+    footer:"Т. М. Shop · Доставка только по Душанбе · Заказы через WhatsApp",
+    adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Email администратора",labelPassword:"Пароль",
+    loginBtn:"Войти",logoutBtn:"Выйти",authError:"Неверный логин или пароль.",
+    labelNameRu:"Название (RU)",labelNameTj:"Название (TJ)",
+    labelNameEn:"Название (EN)",labelCat:"Категория",labelPrice:"Цена",labelEmoji:"Эмодзи / иконка",
+    addProductBtn:"Добавить товар",resetCatalogBtn:"Сброс",adminListTitle:"Добавленные товары",
+    noCustomItems:"Пока нет добавленных вручную товаров.",deleteBtn:"Удалить",editBtn:"Изменить",saveEditBtn:"Сохранить изменения",cancelEditBtn:"Отмена",orderNote:"Под заказ · Доставка от 14 до 30 дней. Для получения и доставки товара напишите нам в WhatsApp.",
+    confirmReset:"Удалить все добавленные вручную товары?",
+    waSingle:(name,phone,n,c,p)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\n\nТовар: ${n}\nКатегория: ${c}\nЦена: ${p}`,
+    waCart:(name,phone,lines,total)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\n\nТовары:\n${lines}\n\nИтого: ${total}`,
+    locale:"ru-RU"
+  },
+  tj:{
+    docTitle:"Т. М. Shop — мағозаи интернетӣ",
+    searchPlaceholder:"Ҷустуҷӯи мол...",searchAria:"Ҷустуҷӯи молҳо",
+    cart:"Сабад",
+    heroTitle:"Харид осонтар. Интихоб бештар.",
+    heroSub:"Молҳо барои хона, техника, зебоӣ ва ҳаёти ҳаррӯза.",
+    catsTitle:"Категорияҳо",productsTitle:"Молҳои маъмул",all:"Ҳама",
+    addToCart:"Ба сабад илова кардан",orderWa:"Фармоиш дар WhatsApp",
+    quickTitle:"Фармоиши мол",
+    nothingFound:"Чизе ёфт нашуд. Дархости дигарро санҷед.",
+    cartTitle:"Сабади шумо",close:"Пӯшидан ✕",emptyCart:"Сабад ҳоло холӣ аст.",
+    total:"Ҷамъ",currency:"сомонӣ",
+    checkoutTitle:"Ба расмият даровардани фармоиш",labelName:"Номи шумо",namePlaceholder:"Ном ва насаб",
+    labelPhone:"Телефон",labelPay:"Усули пардохт",
+    payWaLabel:"WhatsApp",payAlifLabel:"Alif",payDcLabel:"DC",
+    payAlifShort:"Корти Alif",payDcShort:"Корти DC",
+    alifTitle:"Реквизитҳои пардохти Alif",
+    dcTitle:"Реквизитҳои пардохти DC",
+    payHint:"Маблағро ба рақами нишондода гузаронед ва тасдиқро ба WhatsApp фиристед.",
+    copyBtn:"Нусхабардории реквизитҳо",copiedBtn:"Нусхабардорӣ шуд ✓",
+    submitBtn:"Фиристодани фармоиш ба WhatsApp",
+    submitAlifBtn:"Тасдиқи пардохти Alif дар WhatsApp",
+    submitDcBtn:"Тасдиқи пардохти DC дар WhatsApp",
+    checkoutHint:"Пас аз пахши тугма WhatsApp бо паёми тайёр кушода мешавад. Фармоишро санҷед ва «Фиристодан»-ро пахш кунед.",
+    alertEmpty:"Аввал молҳоро ба сабад илова кунед.",
+    footer:"Т. М. Shop · Расонидан танҳо дар Душанбе · Фармоиш тавассути WhatsApp",
+    adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Email-и администратор",labelPassword:"Рамз",
+    loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Логин ё парол нодуруст аст.",
+    labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
+    labelNameEn:"Ном (EN)",labelCat:"Категория",labelPrice:"Нарх",labelEmoji:"Эмодзи / иконка",
+    addProductBtn:"Иловаи мол",resetCatalogBtn:"Аз нав",adminListTitle:"Молҳои иловашуда",
+    noCustomItems:"Ҳоло молҳои дастӣ иловашуда нестанд.",deleteBtn:"Нест кардан",editBtn:"Тағйир додан",saveEditBtn:"Нигоҳ доштани тағйирот",cancelEditBtn:"Бекор кардан",orderNote:"Бо фармоиш · Расонидан аз 14 то 30 рӯз. Барои гирифтани мол ва расонидан ба мо дар WhatsApp нависед.",
+    confirmReset:"Ҳамаи молҳои дастӣ иловашуда нест карда шаванд?",
+    waSingle:(name,phone,n,c,p)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
+    waCart:(name,phone,lines,total)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
+    locale:"tg-TJ"
+  },
+  en:{
+    docTitle:"T. M Shop — Online Store",
+    searchPlaceholder:"Search products...",searchAria:"Search products",
+    cart:"Cart",
+    heroTitle:"Shopping made simpler. More choice.",
+    heroSub:"Products for home, electronics, beauty, and everyday life.",
+    catsTitle:"Categories",productsTitle:"Popular products",all:"All",
+    addToCart:"Add to cart",orderWa:"Order via WhatsApp",
+    quickTitle:"Order Product",
+    nothingFound:"Nothing found. Try another search.",
+    cartTitle:"Your cart",close:"Close ✕",emptyCart:"Your cart is empty.",
+    total:"Total",currency:"TJS",
+    checkoutTitle:"Checkout",labelName:"Your name",namePlaceholder:"Full name",
+    labelPhone:"Phone",labelPay:"Payment method",
+    payWaLabel:"WhatsApp",payAlifLabel:"Alif",payDcLabel:"DC",
+    payAlifShort:"Alif Card",payDcShort:"DC Card",
+    alifTitle:"Alif payment details",
+    dcTitle:"DC payment details",
+    payHint:"Transfer the order amount to the number below and send confirmation via WhatsApp.",
+    copyBtn:"Copy details",copiedBtn:"Copied ✓",
+    submitBtn:"Send order to WhatsApp",
+    submitAlifBtn:"Confirm Alif payment in WhatsApp",
+    submitDcBtn:"Confirm DC payment in WhatsApp",
+    checkoutHint:"After clicking the button, WhatsApp will open with a ready message. Check your order and press Send.",
+    alertEmpty:"Please add items to your cart first.",
+    footer:"T. M Shop · Delivery in Dushanbe only · Orders via WhatsApp",
+    adminTitle:"Admin Panel",loginTitle:"Admin Login",labelLogin:"Admin email",labelPassword:"Password",
+    loginBtn:"Sign in",logoutBtn:"Log out",authError:"Invalid login or password.",
+    labelNameRu:"Name (RU)",labelNameTj:"Name (TJ)",
+    labelNameEn:"Name (EN)",labelCat:"Category",labelPrice:"Price",labelEmoji:"Emoji / icon",
+    addProductBtn:"Add product",resetCatalogBtn:"Reset",adminListTitle:"Added products",
+    noCustomItems:"No custom products added yet.",deleteBtn:"Delete",editBtn:"Edit",saveEditBtn:"Save changes",cancelEditBtn:"Cancel",orderNote:"Made to order · Delivery takes 14–30 days. Message us on WhatsApp to arrange collection and delivery.",
+    confirmReset:"Remove all manually added products?",
+    waSingle:(name,phone,n,c,p)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nProduct: ${n}\nCategory: ${c}\nPrice: ${p}`,
+    waCart:(name,phone,lines,total)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nItems:\n${lines}\n\nTotal: ${total}`,
+    locale:"en-US"
+  }
+};
+
+const cats={
+  new:{ru:"Новинки",tj:"Навгониҳо",en:"New arrivals"},
+  electronics:{ru:"Электроника",tj:"Электроника",en:"Electronics"},
+  accessories:{ru:"Аксессуары",tj:"Аксессуарҳо",en:"Accessories"},
+  home:{ru:"Дом",tj:"Хона",en:"Home"},
+  clothes:{ru:"Одежда",tj:"Либос",en:"Clothing"},
+  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"},
+  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон",en:"Kids & Babies"}
+};
+const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
+
+const defaultItems=[];
+
+function effectiveCategory(item){
+  if(!item.created_at)return item.catKey;
+  const created=Date.parse(item.created_at);
+  return Number.isFinite(created)&&Date.now()-created<14*24*60*60*1000?"new":item.catKey;
+}
+function loadCustomItems(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(STORAGE_CUSTOM_ITEMS)||"[]");
+    return Array.isArray(raw)?raw:[];
+  }catch{return[];}
+}
+let customItems=loadCustomItems();
+let remoteItems=[];
+const getAllItems=()=>[...remoteItems,...customItems];
+async function loadProductsFromDatabase(){
+  const {data,error}=await supabaseClient.from("products").select("*").order("created_at",{ascending:false});
+  if(error){console.error("Не удалось загрузить товары Supabase:",error);return;}
+  remoteItems=(data||[]).map(p=>({
+    id:p.id,catKey:p.category,created_at:p.created_at,
+    n:{ru:p.name_ru||"",tj:p.name_tj||p.name_ru||"",en:p.name_en||p.name_ru||""},
+    p:Number(p.price),e:p.emoji||"📦",
+    storage_path:p.storage_path||"",
+    image_url:p.image_url||(p.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+p.storage_path:""),
+    description:{ru:p.description_ru||"",tj:p.description_tj||""}
+  }));
+  category="all";renderCats();renderProducts();updateCart();
+}
+const saveCustomItems=()=>localStorage.setItem(STORAGE_CUSTOM_ITEMS,JSON.stringify(customItems));
+const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+let isAdminAuthed=false;
+let editingProductId=null;
+let lang=localStorage.getItem("tm_lang")||"ru";
+if(!i18n[lang])lang="ru";
+let payMethod="wa";
+let quickItemId=null;
+let category="all",cart={};
+
+const t=()=>i18n[lang];
+
+function updateSeasonAnimation(){
+  const month=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dushanbe",month:"numeric"}).format(new Date()));
+  const seasons=[
+    {key:"winter",icon:"❄️",label:{ru:"Зима",tj:"Зимистон",en:"Winter"},particles:["❄️","❄️","✳️","🌨️"]},
+    {key:"spring",icon:"🌸",label:{ru:"Весна",tj:"Баҳор",en:"Spring"},particles:["🌸","🌷","🌼","🍃"]},
+    {key:"summer",icon:"☀️",label:{ru:"Лето",tj:"Тобистон",en:"Summer"},particles:["☀️","🌻","🍃","✨"]},
+    {key:"autumn",icon:"🍂",label:{ru:"Осень",tj:"Тирамоҳ",en:"Autumn"},particles:["🍂","🍁","🍃","🌰"]}
+  ];
+  const season=month===12||month<=2?seasons[0]:month<=5?seasons[1]:month<=8?seasons[2]:seasons[3];
+  const badge=document.getElementById("seasonBadge");
+  if(badge)badge.textContent=season.icon+" "+season.label[lang];
+  const layer=document.getElementById("seasonalLayer");
+  if(!layer)return;
+  layer.dataset.season=season.key;
+  layer.innerHTML=Array.from({length:14},(_,i)=>{
+    const symbol=season.particles[i%season.particles.length];
+    const x=(i*37+7)%100, size=16+(i%4)*6, duration=13+(i%7)*2, delay=-(i*2.7);
+    const drift=((i%2?1:-1)*(18+(i%5)*11))+"px";
+    return '<span class="season-particle" style="--x:'+x+'%;--s:'+size+'px;--dur:'+duration+'s;--delay:'+delay+'s;--drift:'+drift+'">'+symbol+'</span>';
+  }).join("");
+}
+const money=n=>Number(n).toLocaleString(t().locale)+" "+t().currency;
+const pickName=x=>x.n[lang]||x.n.ru||x.n.en||x.n.tj;
+function sendToWA(msg){window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");}
+
+function getPayLabel(method=payMethod){
+  if(method==="alif")return t().payAlifShort;
+  if(method==="dc")return t().payDcShort;
+  return "WhatsApp";
+}
+
+function getRequisitesText(method=payMethod){
+  return method==="dc"?DC_REQUISITES:ALIF_REQUISITES;
+}
+
+async function copyRequisites(method,btnEl){
+  const text=getRequisitesText(method);
+  try{
+    await navigator.clipboard.writeText(CARD_NUMBER);
+    btnEl.textContent=t().copiedBtn;
+  }catch{
+    btnEl.textContent=text;
+  }
+}
+
+function syncPaymentGroup(groupName,boxId,titleId,numId,detailsId,copyBtnId,submitBtnId){
+  const d=t();
+  const group=document.querySelector(`[data-pay-group="${groupName}"]`);
+  group.querySelectorAll("[data-pay]").forEach(b=>b.classList.toggle("active",b.dataset.pay===payMethod));
+  const box=document.getElementById(boxId);
+  const submitBtn=document.getElementById(submitBtnId);
+  if(payMethod==="alif"){
+    box.style.display="block";
+    document.getElementById(titleId).textContent=d.alifTitle;
+    document.getElementById(numId).textContent=ALIF_REQUISITES;
+    document.getElementById(detailsId).textContent=d.payHint;
+    submitBtn.style.background="var(--alif)";
+    submitBtn.textContent=d.submitAlifBtn;
+  }else if(payMethod==="dc"){
+    box.style.display="block";
+    document.getElementById(titleId).textContent=d.dcTitle;
+    document.getElementById(numId).textContent=DC_REQUISITES;
+    document.getElementById(detailsId).textContent=d.payHint;
+    submitBtn.style.background="var(--dc)";
+    submitBtn.textContent=d.submitDcBtn;
+  }else{
+    box.style.display="none";
+    submitBtn.style.background="var(--wa)";
+    submitBtn.textContent=d.submitBtn;
+  }
+  document.getElementById(copyBtnId).textContent=d.copyBtn;
+}
+
+function syncPaymentUI(){
+  syncPaymentGroup("cart","cartPayBox","cartPayBoxTitle","cartPayNum","cartPayBoxDetails","copyCartRequisitesBtn","submitBtn");
+  syncPaymentGroup("quick","quickPayBox","quickPayBoxTitle","quickPayNum","quickPayBoxDetails","copyQuickRequisitesBtn","quickSubmitBtn");
+}
+
+async function renderAdminOrders(){
+  if(!isAdminAuthed)return;
+  const box=document.getElementById("adminOrdersList");if(!box)return;
+  box.innerHTML='<div class="muted">Загрузка заказов…</div>';
+  const {data,error}=await supabaseClient.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
+  if(error){box.textContent="Не удалось загрузить заказы: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="muted">Заказов пока нет.</div>';return;}
+  const statusOptions=[["new","Новый"],["accepted","Принят"],["preparing","Готовится"],["shipped","Отправлен"],["delivered","Доставлен"],["cancelled","Отменён"]];
+  box.innerHTML=data.map(o=>'<div class="quick-summary"><b>'+escapeHtml(o.customer_name)+'</b><div class="muted">'+escapeHtml(o.customer_phone)+' · '+new Date(o.created_at).toLocaleString("ru-RU")+'</div><div style="margin:8px 0">'+(Array.isArray(o.items)?o.items.map(i=>escapeHtml(i.name)+" × "+Number(i.quantity||1)).join("<br>"):"")+'</div><b>'+money(o.total)+'</b><div class="muted">Код: '+escapeHtml(o.tracking_code||"")+'</div><label style="display:block;margin-top:10px">Статус заказа</label><select data-order-status="'+escapeHtml(o.id)+'" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px">'+statusOptions.map(([v,label])=>'<option value="'+v+'" '+(o.status===v?"selected":"")+'>'+label+'</option>').join("")+'</select></div>').join("");
+  box.querySelectorAll("[data-order-status]").forEach(sel=>sel.onchange=async()=>{
+    const {error:updateError}=await supabaseClient.from("orders").update({status:sel.value,updated_at:new Date().toISOString()}).eq("id",sel.dataset.orderStatus);
+    if(updateError){alert("Не удалось обновить статус: "+updateError.message);return;}
+    sel.style.borderColor="#16a34a";
+  });
+}
+
+document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+  document.getElementById("adminProductsTab").classList.toggle("active",btn.dataset.adminTab==="products");
+  document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
+  if(btn.dataset.adminTab==="orders")renderAdminOrders();
+}));
+function syncAdminAuthUI(){
+  document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
+  document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
+  if(isAdminAuthed){
+    document.getElementById("authError").textContent="";
+    renderAdminList();
+    renderAdminOrders();
+  }
+}
+
+function applyLanguage(){
+  const d=t();
+  document.documentElement.lang=lang==="tj"?"tg":lang;
+  document.title=d.docTitle;
+  document.getElementById("search").placeholder=d.searchPlaceholder;
+  document.getElementById("search").setAttribute("aria-label",d.searchAria);
+  document.getElementById("cartLabel").textContent=d.cart;
+  document.getElementById("heroTitle").textContent=d.heroTitle;
+  document.getElementById("heroSub").textContent=d.heroSub;
+  document.getElementById("catsTitle").textContent=d.catsTitle;
+  document.getElementById("productsTitle").textContent=d.productsTitle;
+  document.getElementById("footerText").textContent=d.footer;
+  document.getElementById("ordersButtonLabel").textContent=ct().orders;
+  document.getElementById("cartTitle").textContent=d.cartTitle;
+  document.getElementById("closeCart").textContent=d.close;
+  document.getElementById("checkoutTitle").textContent=d.checkoutTitle;
+  document.getElementById("labelName").textContent=d.labelName;
+  document.getElementById("inputName").placeholder=d.namePlaceholder;
+  document.getElementById("labelPhone").textContent=d.labelPhone;
+  document.getElementById("checkoutHint").textContent=d.checkoutHint;
+
+  document.getElementById("quickTitle").textContent=d.quickTitle;
+  document.getElementById("closeQuick").textContent=d.close;
+  document.getElementById("quickLabelName").textContent=d.labelName;
+  document.getElementById("quickInputName").placeholder=d.namePlaceholder;
+  document.getElementById("quickLabelPhone").textContent=d.labelPhone;
+
+
+
+  document.getElementById("adminTitle").textContent=d.adminTitle;
+  document.getElementById("closeAdmin").textContent=d.close;
+  document.getElementById("loginTitle").textContent=d.loginTitle;
+  document.getElementById("labelLogin").textContent=d.labelLogin;
+  document.getElementById("labelPassword").textContent=d.labelPassword;
+  document.getElementById("loginBtn").textContent=d.loginBtn;
+  document.getElementById("logoutBtn").textContent=d.logoutBtn;
+  document.getElementById("labelNameRu").textContent=d.labelNameRu;
+  document.getElementById("labelNameTj").textContent=d.labelNameTj;
+  document.getElementById("labelNameEn").textContent=d.labelNameEn;
+  document.getElementById("labelCat").textContent=d.labelCat;
+  document.getElementById("labelPrice").textContent=d.labelPrice;
+  document.getElementById("labelEmoji").textContent=d.labelEmoji;
+  document.getElementById("addProductBtn").textContent=d.addProductBtn;
+  document.getElementById("resetCatalogBtn").textContent=d.resetCatalogBtn;
+  document.getElementById("adminListTitle").textContent=d.adminListTitle;
+  document.getElementById("adminOrdersTitle").textContent=lang==="tj"?"Фармоишҳои муштариён":lang==="en"?"Customer orders":"Заказы клиентов";
+
+  const catSel=document.getElementById("adminCatSelect");
+  [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
+
+  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
+  renderCats();renderProducts();updateCart();renderQuickSummary();syncAdminAuthUI();updateSeasonAnimation();
+}
+
+function renderCats(){
+  const items=getAllItems();
+  const keys=["all","new",...new Set(items.map(x=>effectiveCategory(x)).filter(k=>k!=="new"))];
+  document.getElementById("cats").innerHTML=keys.map(k=>{
+    const label=k==="all"?t().all:categoryName(k);
+    return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
+  }).join("");
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
+    category=b.dataset.cat;renderCats();renderProducts();
+  });
+}
+
+const customerText={
+  ru:{orders:"Мои заказы",trackTitle:"Отслеживание заказа",trackHelp:"Введите телефон, указанный при оформлении, и 16-значный код заказа.",phone:"Номер телефона",code:"Код заказа",show:"Найти заказ",notFound:"Заказ не найден. Проверьте телефон и код.",status:"Статус заказа",ordered:"Заказан",items:"Товары",total:"Сумма",orderCode:"Код заказа",copy:"Копировать код",copied:"Скопировано",details:"Описание товара",noDescription:"Описание пока не добавлено.",whatsapp:"Написать в WhatsApp",created:"Заказ сохранён. Сохраните код для отслеживания.",statuses:{new:"Новый",accepted:"Принят",preparing:"Готовится",shipped:"Отправлен",delivered:"Доставлен",cancelled:"Отменён"}},
+  tj:{orders:"Фармоишҳои ман",trackTitle:"Пайгирии фармоиш",trackHelp:"Рақами телефон ва рамзи 16-рақамаи фармоишро ворид кунед.",phone:"Рақами телефон",code:"Рамзи фармоиш",show:"Ҷустуҷӯи фармоиш",notFound:"Фармоиш ёфт нашуд. Телефон ва рамзро санҷед.",status:"Ҳолати фармоиш",ordered:"Санаи фармоиш",items:"Молҳо",total:"Маблағ",orderCode:"Рамзи фармоиш",copy:"Нусхабардорӣ",copied:"Нусхабардорӣ шуд",details:"Тавсифи мол",noDescription:"Тавсиф ҳоло илова нашудааст.",whatsapp:"Навиштан дар WhatsApp",created:"Фармоиш сабт шуд. Рамзро барои пайгирӣ нигоҳ доред.",statuses:{new:"Нав",accepted:"Қабул шуд",preparing:"Омода мешавад",shipped:"Фиристода шуд",delivered:"Расонида шуд",cancelled:"Бекор шуд"}},
+  en:{orders:"My orders",trackTitle:"Track an order",trackHelp:"Enter the phone number used at checkout and the 16-character order code.",phone:"Phone number",code:"Order code",show:"Find order",notFound:"Order not found. Check the phone number and code.",status:"Order status",ordered:"Order date",items:"Items",total:"Total",orderCode:"Order code",copy:"Copy code",copied:"Copied",details:"Product description",noDescription:"No description has been added yet.",whatsapp:"Contact us on WhatsApp",created:"Your order is saved. Keep the code to track it.",statuses:{new:"New",accepted:"Accepted",preparing:"Preparing",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"}}
+};
+const ct=()=>customerText[lang]||customerText.ru;
+function statusLabel(status){return ct().statuses[status]||status;}
+function openTracking(){document.getElementById("trackingTitle").textContent=ct().trackTitle;document.getElementById("trackingHelp").textContent=ct().trackHelp;document.getElementById("trackingPhoneLabel").textContent=ct().phone;document.getElementById("trackingCodeLabel").textContent=ct().code;document.getElementById("trackingSubmit").textContent=ct().show;trackingOverlay.style.display="flex";}
+function renderOrderResult(order){
+  const result=document.getElementById("trackingResult");
+  const lines=Array.isArray(order.items)?order.items.map(item=>'<div class="cartrow"><div><b>'+escapeHtml(item.name||"Товар")+'</b><div class="muted">'+Number(item.quantity||1)+' × '+money(Number(item.unit_price||0))+'</div></div><b>'+money(Number(item.line_total||0))+'</b></div>').join(""):"";
+  result.innerHTML='<div class="quick-summary"><b>'+ct().orderCode+': '+escapeHtml(order.tracking_code)+'</b> <button type="button" class="btn-ghost" id="copyVisibleTrackingCode" style="padding:5px 8px;font-size:12px">'+ct().copy+'</button><p><b>'+ct().status+':</b> '+escapeHtml(statusLabel(order.status))+'</p><p class="muted">'+ct().ordered+': '+new Date(order.created_at).toLocaleString(t().locale)+'</p><b>'+ct().items+'</b>'+lines+'<p><b>'+ct().total+': '+money(order.total)+'</b></p></div>';
+  const copyButton=document.getElementById("copyVisibleTrackingCode");
+  if(copyButton)copyButton.onclick=async()=>{await navigator.clipboard.writeText(order.tracking_code);copyButton.textContent=ct().copied;};
+}
+async function lookupCustomerOrder(code,phone){
+  const result=document.getElementById("trackingResult");
+  result.innerHTML='<div class="muted">…</div>';
+  const {data,error}=await supabaseClient.rpc("lookup_customer_order",{p_tracking_code:String(code||"").trim().toLowerCase(),p_phone:String(phone||"").trim()});
+  if(error){result.textContent=error.message;return null;}
+  const order=Array.isArray(data)?data[0]:data;
+  if(!order){result.textContent=ct().notFound;return null;}
+  renderOrderResult(order);
+  return order;
+}
+async function createOrderAndSend(name,phone,rows,total){
+  const orderItems=rows.map(([id,quantity])=>{
+    const product=getAllItems().find(item=>String(item.id)===String(id));
+    return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
+  });
+  const waWindow=window.open("about:blank","_blank");
+  const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
+  const {error}=await supabaseClient.from("orders").insert({
+    tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
+    items:orderItems,total:Number(total),delivery_method:"delivery"
+  });
+  if(error){
+    if(waWindow)waWindow.close();
+    alert("Не удалось сохранить заказ: "+error.message);
+    return;
+  }
+  document.getElementById("trackingPhone").value=String(phone||"");
+  document.getElementById("trackingCode").value=code;
+  document.getElementById("trackingWhatsAppLink").style.display="block";
+  document.getElementById("trackingWhatsAppLink").href="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent("НОВЫЙ ЗАКАЗ — Т. М. Shop\nКод заказа: "+code+"\nИмя: "+name+"\nТелефон: "+phone+"\nСумма: "+money(total));
+  document.getElementById("trackingWhatsAppLink").textContent=ct().whatsapp;
+  openTracking();
+  document.getElementById("trackingResult").innerHTML='<div class="quick-summary"><b>'+ct().created+'</b><p><b>'+ct().orderCode+': '+escapeHtml(code)+'</b></p><button type="button" class="btn-ghost" id="copyTrackingCode">'+ct().copy+'</button></div>';
+  document.getElementById("copyTrackingCode").onclick=async()=>{await navigator.clipboard.writeText(code);document.getElementById("copyTrackingCode").textContent=ct().copied;};
+  await lookupCustomerOrder(code,phone);
+  const message=t().waCart(name,phone,orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\n"),money(total))+"\nКод отслеживания: "+code;
+  const waUrl="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);
+  if(waWindow)waWindow.location.href=waUrl;
+}
+function openProductDetails(id){
+  const x=getAllItems().find(item=>String(item.id)===String(id));if(!x)return;
+  const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
+  document.getElementById("productDetailsTitle").textContent=pickName(x);
+  document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
+    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="quick-summary">'+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
+  document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
+  productDetailsOverlay.style.display="flex";
+}
+
+function renderProducts(){
+  const items=getAllItems();
+  const q=document.getElementById("search").value.toLowerCase();
+  const list=items.filter(x=>{
+    const name=pickName(x).toLowerCase();
+    const catName=categoryName(effectiveCategory(x)).toLowerCase();
+    return (category==="all"||effectiveCategory(x)===category)&&(name.includes(q)||catName.includes(q));
+  });
+  document.getElementById("products").innerHTML=list.length?list.map(x=>`
+    <article class="product" data-product-open="${x.id}">
+      <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px" onerror="this.style.display='none';this.parentElement.textContent='📦'">`:escapeHtml(x.e||"📦")}</div>
+      <h3>${escapeHtml(pickName(x))}</h3>
+      <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
+      ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
+      <div class="muted product-order-note">${t().orderNote}</div>
+      <div class="price">${money(x.p)}</div>
+      <div class="actions">
+        <button type="button" data-add="${x.id}">${t().addToCart}</button>
+        <button type="button" class="btn-wa" data-wa="${x.id}">${t().orderWa}</button>
+      </div>
+    </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
+  document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button"))return;openProductDetails(card.dataset.productOpen);});
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();
+  });
+  document.querySelectorAll("[data-wa]").forEach(b=>b.onclick=()=>{
+    quickItemId=b.dataset.wa;
+    renderQuickSummary();
+    quickOverlay.style.display="flex";
+  });
+}
+
+function renderQuickSummary(){
+  const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
+  if(!x)return;
+  document.getElementById("quickSummary").innerHTML=
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`;
+}
+
+function updateCart(){
+  const items=getAllItems();
+  const count=Object.values(cart).reduce((a,b)=>a+b,0);
+  document.getElementById("count").textContent=count;
+  const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>i.id==id));
+  document.getElementById("cartItems").innerHTML=rows.length?rows.map(([id,q])=>{
+    const x=items.find(i=>i.id==id);
+    return `<div class="cartrow"><div><b>${escapeHtml(pickName(x))}</b><div class="muted">${money(x.p)} × ${q}</div></div><div><b>${money(x.p*q)}</b><br><button type="button" data-dec="${id}">−</button> ${q} <button type="button" data-inc="${id}">+</button></div></div>`;
+  }).join(""):`<div class="empty">${t().emptyCart}</div>`;
+  const sum=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
+  document.getElementById("total").textContent=t().total+": "+money(sum);
+  document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];updateCart();
+  });
+  document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.inc;cart[id]++;updateCart();
+  });
+}
+
+function renderAdminList(){
+  const box=document.getElementById("adminItemsList");
+  if(!remoteItems.length&&!customItems.length){
+    box.innerHTML=`<div class="muted" style="padding:12px 0">${t().noCustomItems}</div>`;
+    return;
+  }
+  box.innerHTML=[
+    ...remoteItems.map(x=>`<div class="adminrow"><div style="display:flex;align-items:center;gap:10px;min-width:0">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#f0f3fa">`:''}<div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div></div><div class="admin-actions"><button type="button" class="btn-ghost" data-edit="${escapeHtml(x.id)}">${t().editBtn}</button><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div></div>`),
+    ...customItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button></div>`)
+  ].join("");
+  box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const x=remoteItems.find(item=>String(item.id)===String(b.dataset.edit));
+    if(!x)return;
+    editingProductId=x.id;
+    const form=document.getElementById("addProductForm");
+    form.elements.nameRu.value=x.n.ru||"";
+    form.elements.nameTj.value=x.n.tj||"";
+    form.elements.nameEn.value=x.n.en||"";
+    form.elements.catKey.value=x.catKey||"home";
+    form.elements.price.value=x.p;
+    form.elements.emoji.value=x.e||"📦";
+    form.elements.descriptionRu.value=x.description?.ru||"";
+    form.elements.descriptionTj.value=x.description?.tj||"";
+    document.getElementById("addProductBtn").textContent=t().saveEditBtn;
+    document.getElementById("resetCatalogBtn").textContent=t().cancelEditBtn;
+    form.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  box.querySelectorAll("[data-remote-del]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.remoteDel;
+    const {error}=await supabaseClient.from("products").delete().eq("id",id);
+    if(error){document.getElementById("authError").textContent="Не удалось удалить товар: "+error.message;return;}
+    remoteItems=remoteItems.filter(x=>String(x.id)!==String(id));
+    delete cart[id];
+    renderCats();renderProducts();updateCart();renderAdminList();
+  });
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const id=+b.dataset.del;
+    customItems=customItems.filter(x=>x.id!==id);
+    delete cart[id];
+    saveCustomItems();
+    renderCats();renderProducts();updateCart();renderAdminList();
+  });
+}
+
+document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
+  payMethod=b.dataset.pay;
+});
+
+
+document.getElementById("adminLoginForm").onsubmit=async e=>{
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const email=String(f.get("login")||"").trim();
+  const password=String(f.get("password")||"");
+  const errorBox=document.getElementById("authError");
+  errorBox.textContent="Проверяем доступ…";
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error||data.user?.app_metadata?.role!=="admin"){
+    await supabaseClient.auth.signOut();
+    isAdminAuthed=false;
+    errorBox.textContent=error?.message||"У этой учётной записи нет прав администратора.";
+    syncAdminAuthUI();
+    return;
+  }
+  isAdminAuthed=true;
+  e.target.reset();
+  syncAdminAuthUI();
+};
+document.getElementById("forgotPasswordBtn").onclick=async()=>{
+  const email=String(document.getElementById("loginInput").value||"").trim();
+  const errorBox=document.getElementById("authError");
+  if(!email){errorBox.textContent="Сначала укажите email администратора.";return;}
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+  errorBox.textContent=error?error.message:"Если email зарегистрирован, ссылка для восстановления отправлена на почту.";
+};
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  if(_event==="PASSWORD_RECOVERY"){
+    isAdminAuthed=false;
+    document.getElementById("passwordRecoveryForm").style.display="block";
+    document.getElementById("adminLoginForm").style.display="none";
+    document.getElementById("adminContent").style.display="none";
+    return;
+  }
+  isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
+  if(session?.user?.email)document.getElementById("adminUserLabel").textContent=session.user.email;
+  syncAdminAuthUI();
+});
+document.getElementById("passwordRecoveryForm").onsubmit=async e=>{
+  e.preventDefault();
+  const password=document.getElementById("recoveryPassword").value;
+  const {error}=await supabaseClient.auth.updateUser({password});
+  document.getElementById("authError").textContent=error?error.message:"Пароль обновлён. Теперь войдите с новым паролем.";
+  if(!error){await supabaseClient.auth.signOut();document.getElementById("passwordRecoveryForm").style.display="none";document.getElementById("adminLoginForm").style.display="block";e.target.reset();}
+};
+
+document.getElementById("logoutBtn").onclick=async()=>{
+  await supabaseClient.auth.signOut();
+  isAdminAuthed=false;
+  syncAdminAuthUI();
+};
+
+document.getElementById("addProductForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!isAdminAuthed){syncAdminAuthUI();return;}
+  const f=new FormData(e.target);
+  const nameRu=String(f.get("nameRu")||"").trim();
+  const nameTj=String(f.get("nameTj")||"").trim()||nameRu;
+  const nameEn=String(f.get("nameEn")||"").trim()||nameRu;
+  const price=Number(f.get("price"));
+  const categoryKey=String(f.get("catKey")||"home");
+  const descriptionRu=String(f.get("descriptionRu")||"").trim();
+  const descriptionTj=String(f.get("descriptionTj")||"").trim();
+  const imageFile=f.get("productImage");
+  const errorBox=document.getElementById("authError");
+  if(!nameRu||!Number.isFinite(price)||price<=0)return;
+  if(imageFile && imageFile.size>8*1024*1024){errorBox.textContent="Фото слишком большое. Максимальный размер — 8 МБ.";return;}
+  const existing=editingProductId?remoteItems.find(x=>String(x.id)===String(editingProductId)):null;
+  let storagePath=existing?.storage_path||"",imageUrl=existing?.image_url||"";
+  let uploadedPath="";
+  if(imageFile && imageFile.size>0){
+    const ext=imageFile.type==="image/png"?"png":imageFile.type==="image/webp"?"webp":"jpg";
+    uploadedPath=crypto.randomUUID()+"."+ext;
+    const {error:uploadError}=await supabaseClient.storage.from("product-images").upload(uploadedPath,imageFile,{cacheControl:"3600",upsert:false,contentType:imageFile.type});
+    if(uploadError){errorBox.textContent="Не удалось загрузить фотографию: "+uploadError.message;return;}
+    storagePath=uploadedPath;
+    imageUrl=supabaseClient.storage.from("product-images").getPublicUrl(storagePath).data.publicUrl;
+  }
+  const productData={
+    name_ru:nameRu,name_tj:nameTj,name_en:nameEn,category:categoryKey,
+    price,emoji:String(f.get("emoji")||"📦").trim()||"📦",
+    description_ru:descriptionRu,description_tj:descriptionTj,
+    image_url:imageUrl||null,storage_path:storagePath||null
+  };
+  let data,error;
+  if(editingProductId){
+    ({data,error}=await supabaseClient.from("products").update(productData).eq("id",editingProductId).select("*").single());
+  }else{
+    ({data,error}=await supabaseClient.from("products").insert(productData).select("*").single());
+  }
+  if(error){
+    if(uploadedPath)await supabaseClient.storage.from("product-images").remove([uploadedPath]);
+    errorBox.textContent="Не удалось сохранить товар: "+error.message;return;
+  }
+  if(editingProductId&&existing?.storage_path&&uploadedPath&&existing.storage_path!==uploadedPath){
+    await supabaseClient.storage.from("product-images").remove([existing.storage_path]);
+  }
+  const updated={
+    id:data.id,catKey:data.category,created_at:data.created_at||existing?.created_at,
+    n:{ru:data.name_ru,tj:data.name_tj||data.name_ru,en:data.name_en||data.name_ru},
+    p:Number(data.price),e:data.emoji||"📦",storage_path:data.storage_path||"",
+    image_url:data.image_url||(data.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+data.storage_path:""),
+    description:{ru:data.description_ru||"",tj:data.description_tj||""}
+  };
+  if(editingProductId){
+    remoteItems=remoteItems.map(x=>String(x.id)===String(data.id)?updated:x);
+    errorBox.textContent="Изменения товара сохранены.";
+  }else{
+    remoteItems.unshift(updated);
+    errorBox.textContent="Товар сохранён.";
+  }
+  editingProductId=null;
+  e.target.reset();
+  e.target.emoji.value="📦";
+  document.getElementById("addProductBtn").textContent=t().addProductBtn;
+  document.getElementById("resetCatalogBtn").textContent=t().resetCatalogBtn;
+  renderCats();renderProducts();renderAdminList();
+};
+
+document.getElementById("resetCatalogBtn").onclick=()=>{
+  if(editingProductId){editingProductId=null;const form=document.getElementById("addProductForm");form.reset();form.elements.emoji.value="📦";document.getElementById("addProductBtn").textContent=t().addProductBtn;document.getElementById("resetCatalogBtn").textContent=t().resetCatalogBtn;document.getElementById("authError").textContent="Редактирование отменено.";return;}
+  if(!isAdminAuthed||!customItems.length)return;
+  if(!confirm(t().confirmReset))return;
+  customItems.forEach(x=>delete cart[x.id]);
+  customItems=[];
+  saveCustomItems();
+  category="all";
+  renderCats();renderProducts();updateCart();renderAdminList();
+};
+
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{
+  lang=b.dataset.lang;localStorage.setItem("tm_lang",lang);applyLanguage();
+});
+document.getElementById("search").addEventListener("input",renderProducts);
+
+const cartOverlay=document.getElementById("overlay");
+const quickOverlay=document.getElementById("quickOverlay");
+const adminOverlay=document.getElementById("adminOverlay");
+const productDetailsOverlay=document.getElementById("productDetailsOverlay");
+const trackingOverlay=document.getElementById("trackingOverlay");
+const isAdminPage=location.pathname.endsWith("/admin.html")||location.pathname.endsWith("admin.html");
+const openAdminPanel=()=>{if(!isAdminPage){location.href="admin.html";return;}syncAdminAuthUI();adminOverlay.style.display="flex";};
+
+document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
+document.getElementById("openOrders").onclick=openTracking;
+document.getElementById("closeTracking").onclick=()=>trackingOverlay.style.display="none";
+trackingOverlay.onclick=e=>{if(e.target===trackingOverlay)trackingOverlay.style.display="none";};
+document.getElementById("closeProductDetails").onclick=()=>productDetailsOverlay.style.display="none";
+productDetailsOverlay.onclick=e=>{if(e.target===productDetailsOverlay)productDetailsOverlay.style.display="none";};
+document.getElementById("trackingForm").onsubmit=async e=>{e.preventDefault();await lookupCustomerOrder(document.getElementById("trackingCode").value,document.getElementById("trackingPhone").value);};
+document.getElementById("closeCart").onclick=()=>cartOverlay.style.display="none";
+cartOverlay.onclick=e=>{if(e.target===cartOverlay)cartOverlay.style.display="none"};
+
+document.getElementById("closeQuick").onclick=()=>quickOverlay.style.display="none";
+quickOverlay.onclick=e=>{if(e.target===quickOverlay)quickOverlay.style.display="none"};
+
+document.getElementById("closeAdmin").onclick=()=>{if(isAdminPage)location.href="index.html";else adminOverlay.style.display="none";};
+adminOverlay.onclick=e=>{if(e.target===adminOverlay)adminOverlay.style.display="none"};
+
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==="a"){
+    e.preventDefault();
+    openAdminPanel();
+  }
+});
+
+let logoClicks=0,logoTimer=null;
+document.getElementById("logoBtn").onclick=()=>{
+  logoClicks++;
+  clearTimeout(logoTimer);
+  logoTimer=setTimeout(()=>{logoClicks=0;},1500);
+  if(logoClicks>=5){logoClicks=0;openAdminPanel();}
+};
+
+if(isAdminPage||location.hash==="#admin")openAdminPanel();
+window.addEventListener("hashchange",()=>{if(location.hash==="#admin")openAdminPanel();});
+
+document.getElementById("checkout").onsubmit=async e=>{
+  e.preventDefault();
+  const items=getAllItems();
+  const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>i.id==id));
+  if(!rows.length){alert(t().alertEmpty);return;}
+  const f=new FormData(e.target);
+  const lines=rows.map(([id,q])=>{
+    const x=items.find(i=>i.id==id);
+    return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
+  }).join("\n");
+  const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
+  await createOrderAndSend(f.get("name"),f.get("phone"),rows,total);
+};
+
+document.getElementById("quickCheckout").onsubmit=async e=>{
+  e.preventDefault();
+  const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
+  if(!x)return;
+  const f=new FormData(e.target);
+  await createOrderAndSend(f.get("name"),f.get("phone"),[[x.id,1]],Number(x.p));
+};
+
+applyLanguage();
+supabaseClient.auth.getSession().then(({data})=>{
+  const user=data.session?.user;
+  isAdminAuthed=!!user&&user.app_metadata?.role==="admin";
+  syncAdminAuthUI();
+});
+updateSeasonAnimation();
+setInterval(updateSeasonAnimation, 6*60*60*1000);
+setInterval(()=>{renderCats();renderProducts();},60*60*1000);
+loadProductsFromDatabase();
+</script>
+</body>
+</html>
+
