@@ -522,6 +522,7 @@ function applyLanguage(){
   document.getElementById("addProductBtn").textContent=d.addProductBtn;
   document.getElementById("resetCatalogBtn").textContent=d.resetCatalogBtn;
   document.getElementById("adminListTitle").textContent=d.adminListTitle;
+  document.getElementById("adminOrdersTitle").textContent=lang==="tj"?"Фармоишҳои муштариён":lang==="en"?"Customer orders":"Заказы клиентов";
 
   const catSel=document.getElementById("adminCatSelect");
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
@@ -553,7 +554,9 @@ function openTracking(){document.getElementById("trackingTitle").textContent=ct(
 function renderOrderResult(order){
   const result=document.getElementById("trackingResult");
   const lines=Array.isArray(order.items)?order.items.map(item=>'<div class="cartrow"><div><b>'+escapeHtml(item.name||"Товар")+'</b><div class="muted">'+Number(item.quantity||1)+' × '+money(Number(item.unit_price||0))+'</div></div><b>'+money(Number(item.line_total||0))+'</b></div>').join(""):"";
-  result.innerHTML='<div class="quick-summary"><b>'+ct().orderCode+': '+escapeHtml(order.tracking_code)+'</b><p><b>'+ct().status+':</b> '+escapeHtml(statusLabel(order.status))+'</p><p class="muted">'+ct().ordered+': '+new Date(order.created_at).toLocaleString(t().locale)+'</p><b>'+ct().items+'</b>'+lines+'<p><b>'+ct().total+': '+money(order.total)+'</b></p></div>';
+  result.innerHTML='<div class="quick-summary"><b>'+ct().orderCode+': '+escapeHtml(order.tracking_code)+'</b> <button type="button" class="btn-ghost" id="copyVisibleTrackingCode" style="padding:5px 8px;font-size:12px">'+ct().copy+'</button><p><b>'+ct().status+':</b> '+escapeHtml(statusLabel(order.status))+'</p><p class="muted">'+ct().ordered+': '+new Date(order.created_at).toLocaleString(t().locale)+'</p><b>'+ct().items+'</b>'+lines+'<p><b>'+ct().total+': '+money(order.total)+'</b></p></div>';
+  const copyButton=document.getElementById("copyVisibleTrackingCode");
+  if(copyButton)copyButton.onclick=async()=>{await navigator.clipboard.writeText(order.tracking_code);copyButton.textContent=ct().copied;};
 }
 async function lookupCustomerOrder(code,phone){
   const result=document.getElementById("trackingResult");
