@@ -37,7 +37,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     <div class="lang-switch" id="langSwitch">
       <button type="button" data-lang="ru">RU</button>
       <button type="button" data-lang="tj">TJ</button>
-      <button type="button" data-lang="en">EN</button>
     </div>
     <button type="button" class="btn-ghost" id="toggleFavorites">♡ <span id="favoritesLabel">Избранное</span> <b id="favoritesCount">0</b></button>
     <button type="button" class="btn-ghost" id="openOrders">📦 <span id="ordersButtonLabel">Мои заказы</span></button>
@@ -166,8 +165,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <input required name="nameRu" placeholder="Например: Кофемашина">
         <label id="labelNameTj">Название (TJ)</label>
         <input name="nameTj" placeholder="Масалан: Қаҳваҷӯш">
-        <label id="labelNameEn">Название (EN)</label>
-        <input name="nameEn" placeholder="E.g. Coffee Maker">
         <label id="labelCat">Категория</label>
         <select name="catKey" id="adminCatSelect">
           <option value="electronics">Электроника</option>
@@ -257,37 +254,37 @@ const i18n={
     docTitle:"Т. М. Shop — мағозаи интернетӣ",
     searchPlaceholder:"Ҷустуҷӯи мол...",searchAria:"Ҷустуҷӯи молҳо",
     cart:"Сабад",
-    heroTitle:"Харид осонтар. Интихоб бештар.",
-    heroSub:"Молҳо барои хона, техника, зебоӣ ва ҳаёти ҳаррӯза.",
+    heroTitle:"Хариди осон ва интихоби васеъ.",
+    heroSub:"Молҳо барои хона, техника, зебоӣ ва истифодаи ҳаррӯза.",
     catsTitle:"Категорияҳо",productsTitle:"Молҳои маъмул",all:"Ҳама",
     addToCart:"Ба сабад илова кардан",orderWa:"Фармоиш дар WhatsApp",
     quickTitle:"Фармоиши мол",
-    nothingFound:"Чизе ёфт нашуд. Дархости дигарро санҷед.",
+    nothingFound:"Мол ёфт нашуд. Дархости дигарро санҷед.",
     cartTitle:"Сабади шумо",close:"Пӯшидан ✕",emptyCart:"Сабад ҳоло холӣ аст.",
     total:"Ҷамъ",currency:"сомонӣ",
-    checkoutTitle:"Ба расмият даровардани фармоиш",labelName:"Номи шумо",namePlaceholder:"Ном ва насаб",
+    checkoutTitle:"Сабти фармоиш",labelName:"Ному насаби шумо",namePlaceholder:"Ном ва насаб",
     labelPhone:"Телефон",labelPay:"Усули пардохт",
     payWaLabel:"WhatsApp",payAlifLabel:"Alif",payDcLabel:"DC",
     payAlifShort:"Корти Alif",payDcShort:"Корти DC",
     alifTitle:"Реквизитҳои пардохти Alif",
     dcTitle:"Реквизитҳои пардохти DC",
-    payHint:"Маблағро ба рақами нишондода гузаронед ва тасдиқро ба WhatsApp фиристед.",
+    payHint:"Маблағи фармоишро ба рақами нишондодашуда гузаронед ва расидро тавассути WhatsApp фиристед.",
     copyBtn:"Нусхабардории реквизитҳо",copiedBtn:"Нусхабардорӣ шуд ✓",
     submitBtn:"Фиристодани фармоиш ба WhatsApp",
     submitAlifBtn:"Тасдиқи пардохти Alif дар WhatsApp",
     submitDcBtn:"Тасдиқи пардохти DC дар WhatsApp",
     checkoutHint:"Пас аз пахши тугма WhatsApp бо паёми тайёр кушода мешавад. Фармоишро санҷед ва «Фиристодан»-ро пахш кунед.",
     alertEmpty:"Аввал молҳоро ба сабад илова кунед.",
-    footer:"Т. М. Shop · Расонидан танҳо дар Душанбе · Фармоиш тавассути WhatsApp",
+    footer:"Т. М. Shop · Расонидан танҳо дар Душанбе · Қабули фармоиш тавассути WhatsApp",
     adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Email-и администратор",labelPassword:"Рамз",
-    loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Логин ё парол нодуруст аст.",
+    loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Номи корбар ё рамз нодуруст аст.",
     labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
     labelNameEn:"Ном (EN)",labelCat:"Категория",labelPrice:"Нарх",labelEmoji:"Эмодзи / иконка",
     addProductBtn:"Иловаи мол",resetCatalogBtn:"Аз нав",adminListTitle:"Молҳои иловашуда",
-    noCustomItems:"Ҳоло молҳои дастӣ иловашуда нестанд.",deleteBtn:"Нест кардан",editBtn:"Тағйир додан",saveEditBtn:"Нигоҳ доштани тағйирот",cancelEditBtn:"Бекор кардан",orderNote:"Бо фармоиш · Расонидан аз 14 то 30 рӯз. Арзиши расонидан аллакай ба нархи мол дохил аст. Барои гирифтани мол ва расонидан ба мо дар WhatsApp нависед.",
+    noCustomItems:"Ҳоло ягон мол илова нашудааст.",deleteBtn:"Нест кардан",editBtn:"Тағйир додан",saveEditBtn:"Нигоҳ доштани тағйирот",cancelEditBtn:"Бекор кардан",orderNote:"Бо фармоиш · Расонидан аз 14 то 30 рӯз. Ҳаққи расонидан ба нархи мол дохил аст. Барои гирифтани мол ва мувофиқаи расонидан ба мо тавассути WhatsApp нависед.",
     confirmReset:"Ҳамаи молҳои дастӣ иловашуда нест карда шаванд?",
-    waSingle:(name,phone,n,c,p)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
-    waCart:(name,phone,lines,total)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
+    waSingle:(name,phone,n,c,p)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nРақами телефон: ${phone}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
+    waCart:(name,phone,lines,total)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nРақами телефон: ${phone}\n\nМолҳо:\n${lines}\n\nҲамагӣ: ${total}`,
     locale:"tg-TJ"
   },
   en:{
@@ -330,13 +327,13 @@ const i18n={
 };
 
 const cats={
-  new:{ru:"Новинки",tj:"Навгониҳо",en:"New arrivals"},
-  electronics:{ru:"Электроника",tj:"Электроника",en:"Electronics"},
-  accessories:{ru:"Аксессуары",tj:"Аксессуарҳо",en:"Accessories"},
-  home:{ru:"Дом",tj:"Хона",en:"Home"},
-  clothes:{ru:"Одежда",tj:"Либос",en:"Clothing"},
-  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"},
-  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон",en:"Kids & Babies"}
+  new:{ru:"Новинки",tj:"Навгониҳо"},
+  electronics:{ru:"Электроника",tj:"Электроника"},
+  accessories:{ru:"Аксессуары",tj:"Аксессуарҳо"},
+  home:{ru:"Дом",tj:"Хона"},
+  clothes:{ru:"Одежда",tj:"Либос"},
+  beauty:{ru:"Красота",tj:"Зебоӣ"},
+  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон"}
 };
 const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
 
@@ -375,7 +372,7 @@ const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">"
 let isAdminAuthed=false;
 let editingProductId=null;
 let lang=localStorage.getItem("tm_lang")||"ru";
-if(!i18n[lang])lang="ru";
+if(!["ru","tj"].includes(lang))lang="ru";
 let payMethod="wa";
 let quickItemId=null;
 let category="all",cart={};
@@ -390,10 +387,10 @@ const t=()=>i18n[lang];
 function updateSeasonAnimation(){
   const month=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dushanbe",month:"numeric"}).format(new Date()));
   const seasons=[
-    {key:"winter",icon:"❄️",label:{ru:"Зима",tj:"Зимистон",en:"Winter"},particles:["❄️","❄️","✳️","🌨️"]},
-    {key:"spring",icon:"🌸",label:{ru:"Весна",tj:"Баҳор",en:"Spring"},particles:["🌸","🌷","🌼","🍃"]},
-    {key:"summer",icon:"☀️",label:{ru:"Лето",tj:"Тобистон",en:"Summer"},particles:["☀️","🌻","🍃","✨"]},
-    {key:"autumn",icon:"🍂",label:{ru:"Осень",tj:"Тирамоҳ",en:"Autumn"},particles:["🍂","🍁","🍃","🌰"]}
+    {key:"winter",icon:"❄️",label:{ru:"Зима",tj:"Зимистон"},particles:["❄️","❄️","✳️","🌨️"]},
+    {key:"spring",icon:"🌸",label:{ru:"Весна",tj:"Баҳор"},particles:["🌸","🌷","🌼","🍃"]},
+    {key:"summer",icon:"☀️",label:{ru:"Лето",tj:"Тобистон"},particles:["☀️","🌻","🍃","✨"]},
+    {key:"autumn",icon:"🍂",label:{ru:"Осень",tj:"Тирамоҳ"},particles:["🍂","🍁","🍃","🌰"]}
   ];
   const season=month===12||month<=2?seasons[0]:month<=5?seasons[1]:month<=8?seasons[2]:seasons[3];
   const badge=document.getElementById("seasonBadge");
@@ -409,7 +406,7 @@ function updateSeasonAnimation(){
   }).join("");
 }
 const money=n=>Number(n).toLocaleString(t().locale)+" "+t().currency;
-const pickName=x=>x.n[lang]||x.n.ru||x.n.en||x.n.tj;
+const pickName=x=>x.n[lang]||x.n.ru||x.n.tj;
 function sendToWA(msg){window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");}
 
 function getPayLabel(method=payMethod){
@@ -565,7 +562,7 @@ function renderCats(){
 
 const customerText={
   ru:{orders:"Мои заказы",trackTitle:"Отслеживание заказа",trackHelp:"Введите телефон, указанный при оформлении, и 16-значный код заказа.",phone:"Номер телефона",code:"Код заказа",show:"Найти заказ",notFound:"Заказ не найден. Проверьте телефон и код.",status:"Статус заказа",ordered:"Заказан",items:"Товары",total:"Сумма",orderCode:"Код заказа",copy:"Копировать код",copied:"Скопировано",details:"Описание товара",noDescription:"Описание пока не добавлено.",whatsapp:"Написать в WhatsApp",created:"Заказ сохранён. Сохраните код для отслеживания.",statuses:{new:"Новый",accepted:"Принят",preparing:"Готовится",shipped:"Отправлен",delivered:"Доставлен",cancelled:"Отменён"}},
-  tj:{orders:"Фармоишҳои ман",trackTitle:"Пайгирии фармоиш",trackHelp:"Рақами телефон ва рамзи 16-рақамаи фармоишро ворид кунед.",phone:"Рақами телефон",code:"Рамзи фармоиш",show:"Ҷустуҷӯи фармоиш",notFound:"Фармоиш ёфт нашуд. Телефон ва рамзро санҷед.",status:"Ҳолати фармоиш",ordered:"Санаи фармоиш",items:"Молҳо",total:"Маблағ",orderCode:"Рамзи фармоиш",copy:"Нусхабардорӣ",copied:"Нусхабардорӣ шуд",details:"Тавсифи мол",noDescription:"Тавсиф ҳоло илова нашудааст.",whatsapp:"Навиштан дар WhatsApp",created:"Фармоиш сабт шуд. Рамзро барои пайгирӣ нигоҳ доред.",statuses:{new:"Нав",accepted:"Қабул шуд",preparing:"Омода мешавад",shipped:"Фиристода шуд",delivered:"Расонида шуд",cancelled:"Бекор шуд"}},
+  tj:{orders:"Фармоишҳои ман",trackTitle:"Пайгирии фармоиш",trackHelp:"Рақами телефон ва рамзи 16-рақамаи фармоишро ворид намоед.",phone:"Рақами телефон",code:"Рамзи фармоиш",show:"Ёфтани фармоиш",notFound:"Фармоиш ёфт нашуд. Рақами телефон ва рамзро санҷед.",status:"Ҳолати фармоиш",ordered:"Санаи фармоиш",items:"Молҳо",total:"Маблағ",orderCode:"Рамзи фармоиш",copy:"Нусхабардорӣ",copied:"Нусхабардорӣ шуд",details:"Тавсифи мол",noDescription:"Тавсиф ҳоло илова нашудааст.",whatsapp:"Ба мо дар WhatsApp нависед",created:"Фармоиши шумо сабт шуд. Барои пайгирии он рамзро нигоҳ доред.",statuses:{new:"Нав",accepted:"Қабул шуд",preparing:"Омода мешавад",shipped:"Фиристода шуд",delivered:"Расонида шуд",cancelled:"Бекор шуд"}},
   en:{orders:"My orders",trackTitle:"Track an order",trackHelp:"Enter the phone number used at checkout and the 16-character order code.",phone:"Phone number",code:"Order code",show:"Find order",notFound:"Order not found. Check the phone number and code.",status:"Order status",ordered:"Order date",items:"Items",total:"Total",orderCode:"Order code",copy:"Copy code",copied:"Copied",details:"Product description",noDescription:"No description has been added yet.",whatsapp:"Contact us on WhatsApp",created:"Your order is saved. Keep the code to track it.",statuses:{new:"New",accepted:"Accepted",preparing:"Preparing",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"}}
 };
 const ct=()=>customerText[lang]||customerText.ru;
@@ -707,8 +704,7 @@ function renderAdminList(){
     const form=document.getElementById("addProductForm");
     form.elements.nameRu.value=x.n.ru||"";
     form.elements.nameTj.value=x.n.tj||"";
-    form.elements.nameEn.value=x.n.en||"";
-    form.elements.catKey.value=x.catKey||"home";
+        form.elements.catKey.value=x.catKey||"home";
     form.elements.price.value=x.p;
     form.elements.emoji.value=x.e||"📦";
     form.elements.descriptionRu.value=x.description?.ru||"";
@@ -797,7 +793,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   const f=new FormData(e.target);
   const nameRu=String(f.get("nameRu")||"").trim();
   const nameTj=String(f.get("nameTj")||"").trim()||nameRu;
-  const nameEn=String(f.get("nameEn")||"").trim()||nameRu;
+  const nameEn=nameRu;
   const price=Number(f.get("price"));
   const categoryKey=String(f.get("catKey")||"home");
   const descriptionRu=String(f.get("descriptionRu")||"").trim();
@@ -838,7 +834,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   }
   const updated={
     id:data.id,catKey:data.category,created_at:data.created_at||existing?.created_at,
-    n:{ru:data.name_ru,tj:data.name_tj||data.name_ru,en:data.name_en||data.name_ru},
+    n:{ru:data.name_ru,tj:data.name_tj||data.name_ru},
     p:Number(data.price),e:data.emoji||"📦",storage_path:data.storage_path||"",
     image_url:data.image_url||(data.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+data.storage_path:""),
     description:{ru:data.description_ru||"",tj:data.description_tj||""}
