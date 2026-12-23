@@ -6,7 +6,7 @@
 <style>
 :root{--ink:#172033;--muted:#697386;--brand:#2457e6;--wa:#25d366;--alif:#00a86b;--dc:#ff6b00;--bg:#f5f7fb;--line:#e7eaf1}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}.bar{max-width:1120px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.bar{max-width:1120px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
 .logo{font-size:22px;font-weight:850;letter-spacing:-.7px;white-space:nowrap;user-select:none;cursor:pointer}.logo span{color:var(--brand)}
 .search{flex:1;display:flex}.search input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#f8f9fc}
 .lang-switch{display:flex;gap:4px;background:#f0f3fa;padding:4px;border-radius:10px}.lang-switch button{padding:6px 10px;border-radius:7px;background:transparent;color:#344054;font-size:13px;font-weight:700}.lang-switch button.active{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(16,24,40,.12)}
@@ -21,10 +21,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
 @media(max-width:420px){main{padding:0 13px}.bar{padding:12px 13px}.grid{gap:10px}.product{padding:9px}.pic{height:115px;font-size:48px}}
 
 .season-badge{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 11px;border:1px solid #ffffff45;border-radius:999px;background:#ffffff18;color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
-#seasonalLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+#seasonalLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}
 .season-particle{position:absolute;top:-9vh;left:var(--x);font-size:var(--s);opacity:.38;animation:seasonFall var(--dur) linear var(--delay) infinite;filter:drop-shadow(0 2px 3px #17203322)}
 @keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){.season-particle{animation:none;display:none}}
+
 
 </style>
 </head>
@@ -56,7 +56,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
   <h2 id="productsTitle">Популярные товары</h2>
   <section class="grid" id="products"></section>
 </main>
-<footer id="footerText">Т. М. Shop · Демонстрационная версия магазина · Цены и товары для примера</footer>
+<footer id="footerText">Т. М. Shop · Доставка только по Душанбе · Заказы через WhatsApp</footer>
 
 <!-- Корзина -->
 <div class="overlay" id="overlay">
@@ -220,7 +220,7 @@ const i18n={
     submitDcBtn:"Подтвердить оплату DC в WhatsApp",
     checkoutHint:"После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».",
     alertEmpty:"Сначала добавьте товары в корзину.",
-    footer:"Т. М. Shop · Демонстрационная версия магазина · Цены и товары для примера",
+    footer:"Т. М. Shop · Доставка только по Душанбе · Заказы через WhatsApp",
     adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Логин",labelPassword:"Пароль",
     loginBtn:"Войти",logoutBtn:"Выйти",authError:"Неверный логин или пароль.",
     labelNameRu:"Название (RU)",labelNameTj:"Название (TJ)",
@@ -257,7 +257,7 @@ const i18n={
     submitDcBtn:"Тасдиқи пардохти DC дар WhatsApp",
     checkoutHint:"Пас аз пахши тугма WhatsApp бо паёми тайёр кушода мешавад. Фармоишро санҷед ва «Фиристодан»-ро пахш кунед.",
     alertEmpty:"Аввал молҳоро ба сабад илова кунед.",
-    footer:"Т. М. Shop · Версияи намоишии мағоза · Нархҳо ва молҳо барои намуна",
+    footer:"Т. М. Shop · Расонидан танҳо дар Душанбе · Фармоиш тавассути WhatsApp",
     adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Логин",labelPassword:"Парол",
     loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Логин ё парол нодуруст аст.",
     labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
@@ -294,7 +294,7 @@ const i18n={
     submitDcBtn:"Confirm DC payment in WhatsApp",
     checkoutHint:"After clicking the button, WhatsApp will open with a ready message. Check your order and press Send.",
     alertEmpty:"Please add items to your cart first.",
-    footer:"T. M Shop · Demo store version · Prices and products are for example",
+    footer:"T. M Shop · Delivery in Dushanbe only · Orders via WhatsApp",
     adminTitle:"Admin Panel",loginTitle:"Admin Login",labelLogin:"Login",labelPassword:"Password",
     loginBtn:"Sign in",logoutBtn:"Log out",authError:"Invalid login or password.",
     labelNameRu:"Name (RU)",labelNameTj:"Name (TJ)",
@@ -321,6 +321,11 @@ const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
 
 const defaultItems=[];
 
+function effectiveCategory(item){
+  if(!item.created_at)return item.catKey;
+  const created=Date.parse(item.created_at);
+  return Number.isFinite(created)&&Date.now()-created<14*24*60*60*1000?"new":item.catKey;
+}
 function loadCustomItems(){
   try{
     const raw=JSON.parse(localStorage.getItem(STORAGE_CUSTOM_ITEMS)||"[]");
@@ -334,7 +339,7 @@ async function loadProductsFromDatabase(){
   const {data,error}=await supabaseClient.from("products").select("*").order("created_at",{ascending:false});
   if(error){console.error("Не удалось загрузить товары Supabase:",error);return;}
   remoteItems=(data||[]).map(p=>({
-    id:p.id,catKey:p.category,
+    id:p.id,catKey:p.category,created_at:p.created_at,
     n:{ru:p.name_ru||"",tj:p.name_tj||p.name_ru||"",en:p.name_en||p.name_ru||""},
     p:Number(p.price),e:p.emoji||"📦",image_url:p.image_url||"",
     description:{ru:p.description_ru||"",tj:p.description_tj||""}
@@ -495,12 +500,12 @@ function applyLanguage(){
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
 
   document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
-  renderCats();renderProducts();updateCart();renderQuickSummary();syncPaymentUI();syncAdminAuthUI();
+  renderCats();renderProducts();updateCart();renderQuickSummary();syncPaymentUI();syncAdminAuthUI();updateSeasonAnimation();
 }
 
 function renderCats(){
   const items=getAllItems();
-  const keys=["all","new",...new Set(items.map(x=>x.catKey).filter(k=>k!=="new"))];
+  const keys=["all","new",...new Set(items.map(x=>effectiveCategory(x)).filter(k=>k!=="new"))];
   document.getElementById("cats").innerHTML=keys.map(k=>{
     const label=k==="all"?t().all:categoryName(k);
     return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
@@ -515,14 +520,14 @@ function renderProducts(){
   const q=document.getElementById("search").value.toLowerCase();
   const list=items.filter(x=>{
     const name=pickName(x).toLowerCase();
-    const catName=categoryName(x.catKey).toLowerCase();
-    return (category==="all"||x.catKey===category)&&(name.includes(q)||catName.includes(q));
+    const catName=categoryName(effectiveCategory(x)).toLowerCase();
+    return (category==="all"||effectiveCategory(x)===category)&&(name.includes(q)||catName.includes(q));
   });
   document.getElementById("products").innerHTML=list.length?list.map(x=>`
     <article class="product">
       <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px" onerror="this.style.display='none';this.parentElement.textContent='📦'">`:escapeHtml(x.e||"📦")}</div>
       <h3>${escapeHtml(pickName(x))}</h3>
-      <div class="muted">${escapeHtml(categoryName(x.catKey))}</div>
+      <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
       ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
       <div class="price">${money(x.p)}</div>
       <div class="actions">
@@ -545,7 +550,7 @@ function renderQuickSummary(){
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
-    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(x.catKey))} · <b>${money(x.p)}</b></div>`;
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`;
 }
 
 function updateCart(){
@@ -709,7 +714,7 @@ document.getElementById("quickCheckout").onsubmit=e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
-  sendToWA(t().waSingle(f.get("name"),f.get("phone"),pickName(x),cats[x.catKey][lang],money(x.p),getPayLabel(payMethod)));
+  sendToWA(t().waSingle(f.get("name"),f.get("phone"),pickName(x),categoryName(effectiveCategory(x)),money(x.p),getPayLabel(payMethod)));
 };
 
 applyLanguage();
