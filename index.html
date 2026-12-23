@@ -154,6 +154,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <option value="home">Дом</option>
           <option value="clothes">Одежда</option>
           <option value="beauty">Красота</option>
+          <option value="kids">Дети и малыши</option>
         </select>
         <label id="labelPrice">Цена</label>
         <input required type="number" min="1" step="any" name="price" placeholder="150">
@@ -302,8 +303,10 @@ const cats={
   accessories:{ru:"Аксессуары",tj:"Аксессуарҳо",en:"Accessories"},
   home:{ru:"Дом",tj:"Хона",en:"Home"},
   clothes:{ru:"Одежда",tj:"Либос",en:"Clothing"},
-  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"}
+  beauty:{ru:"Красота",tj:"Зебоӣ",en:"Beauty"},
+  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон",en:"Kids & Babies"}
 };
+const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
 
 const defaultItems=[];
 
@@ -466,7 +469,7 @@ function renderCats(){
   const items=getAllItems();
   const keys=["all",...new Set(items.map(x=>x.catKey))];
   document.getElementById("cats").innerHTML=keys.map(k=>{
-    const label=k==="all"?t().all:cats[k][lang];
+    const label=k==="all"?t().all:categoryName(k);
     return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
   }).join("");
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
@@ -479,14 +482,15 @@ function renderProducts(){
   const q=document.getElementById("search").value.toLowerCase();
   const list=items.filter(x=>{
     const name=pickName(x).toLowerCase();
-    const catName=cats[x.catKey][lang].toLowerCase();
+    const catName=categoryName(x.catKey).toLowerCase();
     return (category==="all"||x.catKey===category)&&(name.includes(q)||catName.includes(q));
   });
   document.getElementById("products").innerHTML=list.length?list.map(x=>`
     <article class="product">
-      <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px">`:escapeHtml(x.e||"📦")}</div>
+      <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px" onerror="this.style.display='none';this.parentElement.textContent='📦'">`:escapeHtml(x.e||"📦")}</div>
       <h3>${escapeHtml(pickName(x))}</h3>
-      <div class="muted">${escapeHtml(cats[x.catKey][lang])}</div>
+      <div class="muted">${escapeHtml(categoryName(x.catKey))}</div>
+      ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
       <div class="price">${money(x.p)}</div>
       <div class="actions">
         <button type="button" data-add="${x.id}">${t().addToCart}</button>
@@ -508,7 +512,7 @@ function renderQuickSummary(){
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
-    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(cats[x.catKey][lang])} · <b>${money(x.p)}</b></div>`;
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(x.catKey))} · <b>${money(x.p)}</b></div>`;
 }
 
 function updateCart(){
