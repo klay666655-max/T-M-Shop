@@ -309,7 +309,8 @@ const defaultItems=[];
 function effectiveCategory(item){
   if(!item.created_at)return item.catKey;
   const created=Date.parse(item.created_at);
-  return Number.isFinite(created)&&Date.now()-created<7*24*60*60*1000?"new":item.catKey;
+  const age=Date.now()-created;
+  return Number.isFinite(created)&&age>=0&&age<30*24*60*60*1000?"new":item.catKey;
 }
 function loadCustomItems(){
   try{
@@ -519,8 +520,7 @@ function applyLanguage(){
 }
 
 function renderCats(){
-  const items=getAllItems();
-  const keys=["all","new",...new Set(items.map(x=>effectiveCategory(x)).filter(k=>k!=="new"))];
+  const keys=["all","new","electronics","accessories","home","clothes","beauty","kids"];
   document.getElementById("cats").innerHTML=keys.map(k=>{
     const label=k==="all"?t().all:categoryName(k);
     return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
