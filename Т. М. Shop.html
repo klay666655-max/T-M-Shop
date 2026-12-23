@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Т. М Shop — интернет-магазин</title>
+<title>Т. М. Shop — интернет-магазин</title>
 <style>
 :root{--ink:#172033;--muted:#697386;--brand:#2457e6;--wa:#25d366;--alif:#00a86b;--dc:#ff6b00;--bg:#f5f7fb;--line:#e7eaf1}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
@@ -47,7 +47,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
   <h2 id="productsTitle">Популярные товары</h2>
   <section class="grid" id="products"></section>
 </main>
-<footer id="footerText">Т. М Shop · Демонстрационная версия магазина · Цены и товары для примера</footer>
+<footer id="footerText">Т. М. Shop · Демонстрационная версия магазина · Цены и товары для примера</footer>
 
 <!-- Корзина -->
 <div class="overlay" id="overlay">
@@ -183,7 +183,7 @@ const ADMIN_PASS="907703232";
 
 const i18n={
   ru:{
-    docTitle:"Т. М Shop — интернет-магазин",
+    docTitle:"Т. М. Shop — интернет-магазин",
     searchPlaceholder:"Найти товар...",searchAria:"Поиск товаров",
     cart:"Корзина",
     heroTitle:"Покупки проще. Выбор больше.",
@@ -207,7 +207,7 @@ const i18n={
     submitDcBtn:"Подтвердить оплату DC в WhatsApp",
     checkoutHint:"После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».",
     alertEmpty:"Сначала добавьте товары в корзину.",
-    footer:"Т. М Shop · Демонстрационная версия магазина · Цены и товары для примера",
+    footer:"Т. М. Shop · Демонстрационная версия магазина · Цены и товары для примера",
     adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Логин",labelPassword:"Пароль",
     loginBtn:"Войти",logoutBtn:"Выйти",authError:"Неверный логин или пароль.",
     labelNameRu:"Название (RU)",labelNameTj:"Название (TJ)",
@@ -215,12 +215,12 @@ const i18n={
     addProductBtn:"Добавить товар",resetCatalogBtn:"Сброс",adminListTitle:"Добавленные товары",
     noCustomItems:"Пока нет добавленных вручную товаров.",deleteBtn:"Удалить",
     confirmReset:"Удалить все добавленные вручную товары?",
-    waSingle:(name,phone,n,c,p,pay)=>`НОВЫЙ ЗАКАЗ — Т. М Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовар: ${n}\nКатегория: ${c}\nЦена: ${p}`,
-    waCart:(name,phone,lines,total,pay)=>`НОВЫЙ ЗАКАЗ — Т. М Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовары:\n${lines}\n\nИтого: ${total}`,
+    waSingle:(name,phone,n,c,p,pay)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовар: ${n}\nКатегория: ${c}\nЦена: ${p}`,
+    waCart:(name,phone,lines,total,pay)=>`НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: ${name}\nТелефон: ${phone}\nОплата: ${pay}\n\nТовары:\n${lines}\n\nИтого: ${total}`,
     locale:"ru-RU"
   },
   tj:{
-    docTitle:"Т. М Shop — мағозаи интернетӣ",
+    docTitle:"Т. М. Shop — мағозаи интернетӣ",
     searchPlaceholder:"Ҷустуҷӯи мол...",searchAria:"Ҷустуҷӯи молҳо",
     cart:"Сабад",
     heroTitle:"Харид осонтар. Интихоб бештар.",
@@ -244,7 +244,7 @@ const i18n={
     submitDcBtn:"Тасдиқи пардохти DC дар WhatsApp",
     checkoutHint:"Пас аз пахши тугма WhatsApp бо паёми тайёр кушода мешавад. Фармоишро санҷед ва «Фиристодан»-ро пахш кунед.",
     alertEmpty:"Аввал молҳоро ба сабад илова кунед.",
-    footer:"Т. М Shop · Версияи намоишии мағоза · Нархҳо ва молҳо барои намуна",
+    footer:"Т. М. Shop · Версияи намоишии мағоза · Нархҳо ва молҳо барои намуна",
     adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Логин",labelPassword:"Парол",
     loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Логин ё парол нодуруст аст.",
     labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
@@ -252,8 +252,8 @@ const i18n={
     addProductBtn:"Иловаи мол",resetCatalogBtn:"Аз нав",adminListTitle:"Молҳои иловашуда",
     noCustomItems:"Ҳоло молҳои дастӣ иловашуда нестанд.",deleteBtn:"Нест кардан",
     confirmReset:"Ҳамаи молҳои дастӣ иловашуда нест карда шаванд?",
-    waSingle:(name,phone,n,c,p,pay)=>`ФАРМОИШИ НАВ — Т. М Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
-    waCart:(name,phone,lines,total,pay)=>`ФАРМОИШИ НАВ — Т. М Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
+    waSingle:(name,phone,n,c,p,pay)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМол: ${n}\nКатегория: ${c}\nНарх: ${p}`,
+    waCart:(name,phone,lines,total,pay)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nТелефон: ${phone}\nПардохт: ${pay}\n\nМолҳо:\n${lines}\n\nҶамъ: ${total}`,
     locale:"tg-TJ"
   },
   en:{
