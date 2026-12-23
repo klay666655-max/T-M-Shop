@@ -242,7 +242,7 @@ const i18n={
     adminTitle:"Панель администратора",loginTitle:"Вход в панель",labelLogin:"Email администратора",labelPassword:"Пароль",
     loginBtn:"Войти",logoutBtn:"Выйти",authError:"Неверный логин или пароль.",
     labelNameRu:"Название (RU)",labelNameTj:"Название (TJ)",
-    labelNameEn:"Название (EN)",labelCat:"Категория",labelPrice:"Цена",labelEmoji:"Эмодзи / иконка",
+labelCat:"Категория",labelPrice:"Цена",labelEmoji:"Эмодзи / иконка",
     addProductBtn:"Добавить товар",resetCatalogBtn:"Сброс",adminListTitle:"Добавленные товары",
     noCustomItems:"Пока нет добавленных вручную товаров.",deleteBtn:"Удалить",editBtn:"Изменить",saveEditBtn:"Сохранить изменения",cancelEditBtn:"Отмена",orderNote:"Под заказ · Доставка от 14 до 30 дней. Стоимость доставки уже включена в цену товара. Для получения и доставки товара напишите нам в WhatsApp.",
     confirmReset:"Удалить все добавленные вручную товары?",
@@ -279,7 +279,7 @@ const i18n={
     adminTitle:"Панели администратор",loginTitle:"Воридшавӣ ба панел",labelLogin:"Email-и администратор",labelPassword:"Рамз",
     loginBtn:"Ворид шудан",logoutBtn:"Баромад",authError:"Номи корбар ё рамз нодуруст аст.",
     labelNameRu:"Ном (RU)",labelNameTj:"Ном (TJ)",
-    labelNameEn:"Ном (EN)",labelCat:"Категория",labelPrice:"Нарх",labelEmoji:"Эмодзи / иконка",
+labelCat:"Категория",labelPrice:"Нарх",labelEmoji:"Эмодзи / иконка",
     addProductBtn:"Иловаи мол",resetCatalogBtn:"Аз нав",adminListTitle:"Молҳои иловашуда",
     noCustomItems:"Ҳоло ягон мол илова нашудааст.",deleteBtn:"Нест кардан",editBtn:"Тағйир додан",saveEditBtn:"Нигоҳ доштани тағйирот",cancelEditBtn:"Бекор кардан",orderNote:"Бо фармоиш · Расонидан аз 14 то 30 рӯз. Ҳаққи расонидан ба нархи мол дохил аст. Барои гирифтани мол ва мувофиқаи расонидан ба мо тавассути WhatsApp нависед.",
     confirmReset:"Ҳамаи молҳои дастӣ иловашуда нест карда шаванд?",
@@ -287,43 +287,6 @@ const i18n={
     waCart:(name,phone,lines,total)=>`ФАРМОИШИ НАВ — Т. М. Shop\nНом: ${name}\nРақами телефон: ${phone}\n\nМолҳо:\n${lines}\n\nҲамагӣ: ${total}`,
     locale:"tg-TJ"
   },
-  en:{
-    docTitle:"T. M Shop — Online Store",
-    searchPlaceholder:"Search products...",searchAria:"Search products",
-    cart:"Cart",
-    heroTitle:"Shopping made simpler. More choice.",
-    heroSub:"Products for home, electronics, beauty, and everyday life.",
-    catsTitle:"Categories",productsTitle:"Popular products",all:"All",
-    addToCart:"Add to cart",orderWa:"Order via WhatsApp",
-    quickTitle:"Order Product",
-    nothingFound:"Nothing found. Try another search.",
-    cartTitle:"Your cart",close:"Close ✕",emptyCart:"Your cart is empty.",
-    total:"Total",currency:"TJS",
-    checkoutTitle:"Checkout",labelName:"Your name",namePlaceholder:"Full name",
-    labelPhone:"Phone",labelPay:"Payment method",
-    payWaLabel:"WhatsApp",payAlifLabel:"Alif",payDcLabel:"DC",
-    payAlifShort:"Alif Card",payDcShort:"DC Card",
-    alifTitle:"Alif payment details",
-    dcTitle:"DC payment details",
-    payHint:"Transfer the order amount to the number below and send confirmation via WhatsApp.",
-    copyBtn:"Copy details",copiedBtn:"Copied ✓",
-    submitBtn:"Send order to WhatsApp",
-    submitAlifBtn:"Confirm Alif payment in WhatsApp",
-    submitDcBtn:"Confirm DC payment in WhatsApp",
-    checkoutHint:"After clicking the button, WhatsApp will open with a ready message. Check your order and press Send.",
-    alertEmpty:"Please add items to your cart first.",
-    footer:"T. M Shop · Delivery in Dushanbe only · Orders via WhatsApp",
-    adminTitle:"Admin Panel",loginTitle:"Admin Login",labelLogin:"Admin email",labelPassword:"Password",
-    loginBtn:"Sign in",logoutBtn:"Log out",authError:"Invalid login or password.",
-    labelNameRu:"Name (RU)",labelNameTj:"Name (TJ)",
-    labelNameEn:"Name (EN)",labelCat:"Category",labelPrice:"Price",labelEmoji:"Emoji / icon",
-    addProductBtn:"Add product",resetCatalogBtn:"Reset",adminListTitle:"Added products",
-    noCustomItems:"No custom products added yet.",deleteBtn:"Delete",editBtn:"Edit",saveEditBtn:"Save changes",cancelEditBtn:"Cancel",orderNote:"Made to order · Delivery takes 14–30 days. Delivery cost is already included in the product price. Message us on WhatsApp to arrange collection and delivery.",
-    confirmReset:"Remove all manually added products?",
-    waSingle:(name,phone,n,c,p)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nProduct: ${n}\nCategory: ${c}\nPrice: ${p}`,
-    waCart:(name,phone,lines,total)=>`NEW ORDER — T. M Shop\nName: ${name}\nPhone: ${phone}\n\nItems:\n${lines}\n\nTotal: ${total}`,
-    locale:"en-US"
-  }
 };
 
 const cats={
@@ -378,8 +341,8 @@ let quickItemId=null;
 let category="all",cart={};
 let favorites=(()=>{try{return JSON.parse(localStorage.getItem("tm_favorites_v1")||"[]").map(String)}catch{return []}})();
 let favoritesOnly=false;
-const favoriteLabel=()=>lang==="tj"?"Дӯстдошта":lang==="en"?"Favorites":"Избранное";
-function updateFavoritesButton(){const label=document.getElementById("favoritesLabel"),count=document.getElementById("favoritesCount"),btn=document.getElementById("toggleFavorites");if(label)label.textContent=favoritesOnly?(lang==="tj"?"Ҳамаи молҳо":lang==="en"?"All products":"Все товары"):favoriteLabel();if(count)count.textContent=favorites.length;if(btn)btn.classList.toggle("active",favoritesOnly);}
+const favoriteLabel=()=>lang==="tj"?"Дӯстдошта":"Избранное";
+function updateFavoritesButton(){const label=document.getElementById("favoritesLabel"),count=document.getElementById("favoritesCount"),btn=document.getElementById("toggleFavorites");if(label)label.textContent=favoritesOnly?(lang==="tj"?"Ҳамаи молҳо":"Все товары"):favoriteLabel();if(count)count.textContent=favorites.length;if(btn)btn.classList.toggle("active",favoritesOnly);}
 function toggleFavorite(id){id=String(id);favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem("tm_favorites_v1",JSON.stringify(favorites));updateFavoritesButton();renderProducts();}
 
 const t=()=>i18n[lang];
@@ -539,7 +502,7 @@ function applyLanguage(){
   document.getElementById("addProductBtn").textContent=d.addProductBtn;
   document.getElementById("resetCatalogBtn").textContent=d.resetCatalogBtn;
   document.getElementById("adminListTitle").textContent=d.adminListTitle;
-  document.getElementById("adminOrdersTitle").textContent=lang==="tj"?"Фармоишҳои муштариён":lang==="en"?"Customer orders":"Заказы клиентов";
+  document.getElementById("adminOrdersTitle").textContent=lang==="tj"?"Фармоишҳои муштариён":"Заказы клиентов";
 
   const catSel=document.getElementById("adminCatSelect");
   [...catSel.options].forEach(opt=>{opt.textContent=cats[opt.value][lang];});
@@ -563,7 +526,6 @@ function renderCats(){
 const customerText={
   ru:{orders:"Мои заказы",trackTitle:"Отслеживание заказа",trackHelp:"Введите телефон, указанный при оформлении, и 16-значный код заказа.",phone:"Номер телефона",code:"Код заказа",show:"Найти заказ",notFound:"Заказ не найден. Проверьте телефон и код.",status:"Статус заказа",ordered:"Заказан",items:"Товары",total:"Сумма",orderCode:"Код заказа",copy:"Копировать код",copied:"Скопировано",details:"Описание товара",noDescription:"Описание пока не добавлено.",whatsapp:"Написать в WhatsApp",created:"Заказ сохранён. Сохраните код для отслеживания.",statuses:{new:"Новый",accepted:"Принят",preparing:"Готовится",shipped:"Отправлен",delivered:"Доставлен",cancelled:"Отменён"}},
   tj:{orders:"Фармоишҳои ман",trackTitle:"Пайгирии фармоиш",trackHelp:"Рақами телефон ва рамзи 16-рақамаи фармоишро ворид намоед.",phone:"Рақами телефон",code:"Рамзи фармоиш",show:"Ёфтани фармоиш",notFound:"Фармоиш ёфт нашуд. Рақами телефон ва рамзро санҷед.",status:"Ҳолати фармоиш",ordered:"Санаи фармоиш",items:"Молҳо",total:"Маблағ",orderCode:"Рамзи фармоиш",copy:"Нусхабардорӣ",copied:"Нусхабардорӣ шуд",details:"Тавсифи мол",noDescription:"Тавсиф ҳоло илова нашудааст.",whatsapp:"Ба мо дар WhatsApp нависед",created:"Фармоиши шумо сабт шуд. Барои пайгирии он рамзро нигоҳ доред.",statuses:{new:"Нав",accepted:"Қабул шуд",preparing:"Омода мешавад",shipped:"Фиристода шуд",delivered:"Расонида шуд",cancelled:"Бекор шуд"}},
-  en:{orders:"My orders",trackTitle:"Track an order",trackHelp:"Enter the phone number used at checkout and the 16-character order code.",phone:"Phone number",code:"Order code",show:"Find order",notFound:"Order not found. Check the phone number and code.",status:"Order status",ordered:"Order date",items:"Items",total:"Total",orderCode:"Order code",copy:"Copy code",copied:"Copied",details:"Product description",noDescription:"No description has been added yet.",whatsapp:"Contact us on WhatsApp",created:"Your order is saved. Keep the code to track it.",statuses:{new:"New",accepted:"Accepted",preparing:"Preparing",shipped:"Shipped",delivered:"Delivered",cancelled:"Cancelled"}}
 };
 const ct=()=>customerText[lang]||customerText.ru;
 function statusLabel(status){return ct().statuses[status]||status;}
@@ -620,7 +582,7 @@ function openProductDetails(id){
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
     '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
-  const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
+  const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
   productDetailsOverlay.style.display="flex";
 }
@@ -643,7 +605,7 @@ function renderProducts(){
       <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
       ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
       <div class="price">${money(x.p)}</div>
-      <button type="button" class="btn-favorite ${favorites.includes(String(x.id))?"is-favorite":""}" data-favorite="${x.id}">${favorites.includes(String(x.id))?"♥":"♡"} ${lang==="tj"?"Дӯстдошта":lang==="en"?"Favorite":"В избранное"}</button>
+      <button type="button" class="btn-favorite ${favorites.includes(String(x.id))?"is-favorite":""}" data-favorite="${x.id}">${favorites.includes(String(x.id))?"♥":"♡"} ${lang==="tj"?"Дӯстдошта":"В избранное"}</button>
       <div class="actions">
         <button type="button" data-add="${x.id}">${t().addToCart}</button>
         <button type="button" class="btn-wa" data-wa="${x.id}">${t().orderWa}</button>
@@ -793,8 +755,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   const f=new FormData(e.target);
   const nameRu=String(f.get("nameRu")||"").trim();
   const nameTj=String(f.get("nameTj")||"").trim()||nameRu;
-  const nameEn=nameRu;
-  const price=Number(f.get("price"));
+    const price=Number(f.get("price"));
   const categoryKey=String(f.get("catKey")||"home");
   const descriptionRu=String(f.get("descriptionRu")||"").trim();
   const descriptionTj=String(f.get("descriptionTj")||"").trim();
@@ -814,7 +775,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
     imageUrl=supabaseClient.storage.from("product-images").getPublicUrl(storagePath).data.publicUrl;
   }
   const productData={
-    name_ru:nameRu,name_tj:nameTj,name_en:nameEn,category:categoryKey,
+    name_ru:nameRu,name_tj:nameTj,name_en:nameRu,category:categoryKey,
     price,emoji:String(f.get("emoji")||"📦").trim()||"📦",
     description_ru:descriptionRu,description_tj:descriptionTj,
     image_url:imageUrl||null,storage_path:storagePath||null
