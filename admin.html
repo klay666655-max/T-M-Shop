@@ -781,35 +781,64 @@ document.getElementById("logoutBtn").onclick=async()=>{
   syncAdminAuthUI();
 };
 
-async function translateProductNames(){
+let productNameTranslateTimer=null;
+let productNameTranslateRun=0;
+async function translateProductNames(sourceLang=null,sourceText=null){
   const form=document.getElementById("addProductForm");
   const fields={ru:form.elements.nameRu,tj:form.elements.nameTj,en:form.elements.nameEn};
-  const filled=Object.entries(fields).filter(([key,input])=>input.value.trim());
-  if(!filled.length)return;
-  const [sourceLang,sourceInput]=filled[0];
-  const sourceText=sourceInput.value.trim();
-  const targets=Object.entries(fields).filter(([key,input])=>key!==sourceLang&&!input.value.trim());
+  if(!sourceLang){
+    const first=Object.entries(fields).find(([key,input])=>input.value.trim());
+    if(!first)return;
+    sourceLang=first[0];sourceText=first[1].value.trim();
+  }
+  sourceText=String(sourceText||fields[sourceLang]?.value||"").trim();
+  if(!sourceText)return;
+  const run=++productNameTranslateRun;
+  const targets=Object.entries(fields).filter(([key,input])=>key!==sourceLang&&(!input.value.trim()||input.dataset.autoTranslated==="true"));
   if(!targets.length)return;
   const hint=document.getElementById("productNameTranslateHint");
-  hint.textContent=lang==="tj"?"Тарҷума иҷро шуда истодааст…":lang==="en"?"Translating product name…":"Перевод названия…";
+  hint.textContent=lang==="tj"?"Тарҷума иҷро шуда истодааст…":lang==="en"?"Translating product name…":"Перевожу название на остальные языки…";
   let translatedCount=0;
-  for(const [targetLang,input] of targets){
+  await Promise.all(targets.map(async([targetLang,input])=>{
     try{
       const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+targetLang+"&dt=t&q="+encodeURIComponent(sourceText);
       const response=await fetch(url);
       if(!response.ok)throw new Error("Translation request failed");
       const data=await response.json();
       const translated=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||"").join("").trim():"";
-      if(translated){input.value=translated;translatedCount++;}
+      if(run!==productNameTranslateRun||fields[sourceLang].value.trim()!==sourceText)return;
+      if(translated&&(!input.value.trim()||input.dataset.autoTranslated==="true")){
+        input.value=translated;
+        input.dataset.autoTranslated="true";
+        translatedCount++;
+      }
     }catch(error){console.warn("Product name translation failed:",targetLang,error);}
-  }
+  }));
+  if(run!==productNameTranslateRun)return;
   hint.textContent=translatedCount
-    ?(lang==="tj"?"Тарҷума пур шуд. Агар лозим бошад, онро таҳрир кунед.":lang==="en"?"Translations added. You can edit them if needed.":"Перевод заполнен. При необходимости его можно исправить.")
+    ?(lang==="tj"?"Тарҷума пур шуд. Агар лозим бошад, онро таҳрир кунед.":lang==="en"?"Translations filled automatically. You can edit them.":"Остальные языки заполнены автоматически. При необходимости переводы можно исправить.")
     :(lang==="tj"?"Тарҷума дастрас нест — номҳоро дастӣ ворид кунед.":lang==="en"?"Automatic translation is unavailable — enter the names manually.":"Автоперевод недоступен — заполните названия вручную.");
 }
-["nameRu","nameTj","nameEn"].forEach(name=>{
-  const input=document.querySelector('#addProductForm [name="'+name+'"]');
-  input.addEventListener("blur",()=>{if(input.value.trim())translateProductNames();});
+const productNameFields={ru:document.querySelector('#addProductForm [name="nameRu"]'),tj:document.querySelector('#addProductForm [name="nameTj"]'),en:document.querySelector('#addProductForm [name="nameEn"]')};
+Object.entries(productNameFields).forEach(([sourceLang,input])=>{
+  input.addEventListener("input",()=>{
+    input.dataset.manual="true";
+    clearTimeout(productNameTranslateTimer);
+    const sourceText=input.value.trim();
+    if(!sourceText)return;
+    productNameTranslateTimer=setTimeout(()=>translateProductNames(sourceLang,sourceText),450);
+  });
+  input.addEventListener("change",()=>{
+    if(input.dataset.autoTranslated!=="true")input.dataset.manual="true";
+  });
+});
+Object.entries(productNameFields).forEach(([key,input])=>{
+  input.addEventListener("input",()=>{
+    if(input.dataset.autoTranslated==="true"){
+      delete input.dataset.autoTranslated;
+      input.dataset.manual="true";
+    }
+  },{once:true});
 });
 document.getElementById("addProductForm").onsubmit=async e=>{
   e.preventDefault();
