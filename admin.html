@@ -664,15 +664,17 @@ function updateCart(){
 
 function renderAdminList(){
   const box=document.getElementById("adminItemsList");
-  if(!remoteItems.length&&!customItems.length){
+  const visibleRemoteItems=currentRole==="owner"?remoteItems:remoteItems.filter(x=>String(x.owner_id||"")===String(currentUser?.id||""));
+  const visibleCustomItems=currentRole==="owner"?customItems:[];
+  if(!visibleRemoteItems.length&&!visibleCustomItems.length){
     box.innerHTML=`<div class="muted" style="padding:12px 0">${t().noCustomItems}</div>`;
     return;
   }
   box.innerHTML=[
-    ...remoteItems.map(x=>`<div class="adminrow"><div style="display:flex;align-items:center;gap:10px;min-width:0">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#f0f3fa">`:''}<div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div></div><div class="admin-actions"><button type="button" class="btn-ghost" data-edit="${escapeHtml(x.id)}">${t().editBtn}</button><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div></div>`),
-    ...customItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button></div>`)
+    ...visibleRemoteItems.map(x=>`<div class="adminrow"><div style="display:flex;align-items:center;gap:10px;min-width:0">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="" loading="lazy" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#f0f3fa">`:''}<div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div></div><div class="admin-actions"><button type="button" class="btn-ghost" data-edit="${escapeHtml(x.id)}">${t().editBtn}</button><button type="button" class="btn-danger" data-remote-del="${escapeHtml(x.id)}">${t().deleteBtn}</button></div></div>`),
+    ...visibleCustomItems.map(x=>`<div class="adminrow"><div><b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · ${money(x.p)}</div></div><button type="button" class="btn-danger" data-del="${x.id}">${t().deleteBtn}</button></div>`)
   ].join("");
-  remoteItems.forEach(p=>{
+  visibleRemoteItems.forEach(p=>{
     const selector='[data-edit="'+CSS.escape(String(p.id))+'"]';
     const editButton=box.querySelector(selector);
     const deleteButton=box.querySelector('[data-remote-del="'+CSS.escape(String(p.id))+'"]');
