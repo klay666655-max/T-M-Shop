@@ -425,7 +425,31 @@ function loadCustomItems(){
 }
 let customItems=loadCustomItems();
 let remoteItems=[];
+let sellerContactsById={};
 const getAllItems=()=>[...remoteItems,...customItems];
+async function loadPublicSellerContacts(){
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("seller_id,phone,whatsapp,telegram");
+  if(error){console.warn("Не удалось загрузить контакты продавцов:",error);return;}
+  sellerContactsById=Object.fromEntries((data||[]).map(c=>[c.seller_id,c]));
+  renderProducts();
+}
+function renderSellerContactLinks(item){
+  const c=item?.owner_id?sellerContactsById[item.owner_id]:null;
+  if(!c)return "";
+  const links=[];
+  const phone=String(c.phone||"").trim();
+  const phoneDigits=phone.replace(/[^+\d]/g,"");
+  const waDigits=String(c.whatsapp||"").replace(/\D/g,"");
+  const telegram=String(c.telegram||"").trim();
+  if(phoneDigits)links.push('<a class="btn-ghost" href="tel:'+escapeHtml(phoneDigits)+'">☎ '+(lang==="tj"?"Телефон":"Телефон")+'</a>');
+  if(waDigits)links.push('<a class="btn-ghost" href="https://wa.me/'+escapeHtml(waDigits)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>');
+  if(telegram){
+    const tgName=telegram.replace(/^@/,"");
+    const tgUrl=/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(telegram)?telegram:"https://t.me/"+tgName;
+    if(/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(tgUrl))links.push('<a class="btn-ghost" href="'+escapeHtml(tgUrl)+'" target="_blank" rel="noopener noreferrer">Telegram</a>');
+  }
+  return links.length?'<div class="seller-contact-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+links.join("")+'</div>':"";
+}
 async function loadStoreBanners(){
   const box=document.getElementById("storeBanners");
   if(!box)return;
@@ -597,9 +621,11 @@ function syncAdminAuthUI(){
 
 async function loadSellerContacts(){
   const meta=currentUser?.user_metadata||{};
-  document.getElementById("sellerContactPhone").value=meta.seller_contact_phone||"";
-  document.getElementById("sellerContactWhatsApp").value=meta.seller_whatsapp||"";
-  document.getElementById("sellerContactTelegram").value=meta.seller_telegram||"";
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("phone,whatsapp,telegram").eq("seller_id",currentUser.id).maybeSingle();
+  if(error)console.warn("Не удалось загрузить сохранённые публичные контакты:",error);
+  document.getElementById("sellerContactPhone").value=data?.phone??meta.seller_contact_phone??"";
+  document.getElementById("sellerContactWhatsApp").value=data?.whatsapp??meta.seller_whatsapp??"";
+  document.getElementById("sellerContactTelegram").value=data?.telegram??meta.seller_telegram??"";
 }
 document.getElementById("sellerContactToggle").onclick=async()=>{
   const panel=document.getElementById("sellerContactPanel");
@@ -626,14 +652,17 @@ document.getElementById("sellerContactForm").addEventListener("submit",async e=>
     return;
   }
   msg.textContent="Сохраняем…";
-  const {data,error}=await supabaseClient.auth.updateUser({data:{
-    seller_contact_phone:sellerPhone,
-    seller_whatsapp:sellerWhatsApp,
-    seller_telegram:sellerTelegram
-  }});
-  if(error){msg.textContent="Не удалось сохранить: "+error.message;return;}
-  currentUser=data.user||currentUser;
-  msg.textContent="Контакты продавца сохранены.";
+  const {error}=await supabaseClient.from("seller_public_contacts").upsert({
+    seller_id:currentUser.id,
+    phone:sellerPhone,
+    whatsapp:sellerWhatsApp,
+    telegram:sellerTelegram,
+    updated_at:new Date().toISOString()
+  },{onConflict:"seller_id"});
+  if(error){msg.textContent="Не удалось сохранить контакты: "+error.message;return;}
+  sellerContactsById[currentUser.id]={seller_id:currentUser.id,phone:sellerPhone,whatsapp:sellerWhatsApp,telegram:sellerTelegram};
+  renderProducts();
+  msg.textContent="Контакты сохранены и теперь отображаются покупателям в товарах продавца.";
 });
  
 function applyLanguage(){
@@ -791,7 +820,7 @@ function openProductDetails(id){
   const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
-    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
+    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p>'+renderSellerContactLinks(x)+'<div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
   const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
   document.getElementById("detailsAddCartBtn").onclick=()=>{const id=String(x.id);cart[id]=(cart[id]||0)+1;updateCart();document.getElementById("detailsAddCartBtn").textContent=lang==="tj"?"Илова шуд ✓":"Добавлено ✓";};
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
@@ -821,8 +850,9 @@ function renderProducts(){
         <button type="button" data-add="${x.id}">${t().addToCart}</button>
         <button type="button" class="btn-wa" data-wa="${x.id}">${t().orderWa}</button>
       </div>
+      ${renderSellerContactLinks(x)}
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
-  document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button"))return;openProductDetails(card.dataset.productOpen);});
+  document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button,a"))return;openProductDetails(card.dataset.productOpen);});
   document.querySelectorAll("[data-favorite]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFavorite(b.dataset.favorite);});
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.add;cart[id]=(cart[id]||0)+1;updateCart();
@@ -1158,6 +1188,7 @@ updateSeasonAnimation();
 setInterval(updateSeasonAnimation, 6*60*60*1000);
 setInterval(()=>{renderCats();renderProducts();},60*60*1000);
 loadProductsFromDatabase();
+loadPublicSellerContacts();
 </script>
 </body>
 </html>
