@@ -26,7 +26,38 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
 @keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
 
 
-.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}</style>
+.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}
+/* Consistent product imagery and predictable purchase controls */
+.grid{grid-auto-rows:1fr;align-items:stretch}
+.product{height:100%;min-width:0;overflow:hidden;gap:0}
+.pic{width:100%;height:auto;aspect-ratio:1/1;min-height:0;max-height:none;overflow:hidden;flex:0 0 auto;padding:10px}
+.pic img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.product h3{min-height:3em;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product-description{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:0;line-height:1.4}
+.product .price{margin:12px 0;font-variant-numeric:tabular-nums}
+.product .actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.product .actions button{min-height:44px}
+.product .actions [data-add]{background:var(--brand);box-shadow:0 2px 5px #2457e626}
+.product .actions [data-wa]{background:var(--wa)}
+.cartrow{align-items:center;gap:12px}
+.cartrow>div:first-child{min-width:0;flex:1}
+.cartrow>div:last-child{text-align:right;white-space:nowrap}
+.cartrow button{min-width:36px;min-height:36px;margin-top:5px;font-size:18px}
+.cart-empty-hint{padding:18px 14px;text-align:center;background:#f5f7fb;border-radius:12px;color:var(--muted)}
+#productDetailsBody>img{display:block;width:100%;height:min(52vh,420px);object-fit:contain;object-position:center;background:#f5f7fb;border-radius:14px;padding:10px}
+#detailsAddCartBtn,#detailsOrderBtn{width:100%;min-height:46px;margin-top:9px}
+#detailsAddCartBtn{background:var(--brand)}
+@media(max-width:560px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .product{padding:9px;border-radius:13px}
+ .pic{padding:7px}
+ .product h3{font-size:14px;min-height:2.9em}
+ .product .price{font-size:16px}
+ .product .actions button{padding:10px 8px;font-size:13px}
+ .panel{padding:16px}
+}
+
+</style>
 </head>
 <body>
 <div id="seasonalLayer" aria-hidden="true"></div>
@@ -554,7 +585,7 @@ async function lookupCustomerOrder(code,phone){
   renderOrderResult(order);
   return order;
 }
-async function createOrderAndSend(name,phone,address,rows,total){
+async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
     return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
@@ -569,6 +600,11 @@ async function createOrderAndSend(name,phone,address,rows,total){
     if(waWindow)waWindow.close();
     alert("Не удалось сохранить заказ: "+error.message);
     return;
+  }
+  if(clearCartAfterOrder){
+    cart={};
+    updateCart();
+    document.getElementById("overlay").style.display="none";
   }
   document.getElementById("trackingPhone").value=String(phone||"");
   document.getElementById("trackingCode").value=code;
@@ -588,8 +624,9 @@ function openProductDetails(id){
   const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
-    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" class="btn-wa" id="detailsOrderBtn" style="width:100%">'+t().orderWa+'</button>';
+    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p><div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
   const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
+  document.getElementById("detailsAddCartBtn").onclick=()=>{const id=String(x.id);cart[id]=(cart[id]||0)+1;updateCart();document.getElementById("detailsAddCartBtn").textContent=lang==="tj"?"Илова шуд ✓":"Добавлено ✓";};
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
   productDetailsOverlay.style.display="flex";
 }
@@ -641,21 +678,22 @@ function updateCart(){
   const items=getAllItems();
   const count=Object.values(cart).reduce((a,b)=>a+b,0);
   document.getElementById("count").textContent=count;
-  const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>i.id==id));
+  const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>String(i.id)===String(id)));
   document.getElementById("cartItems").innerHTML=rows.length?rows.map(([id,q])=>{
-    const x=items.find(i=>i.id==id);
-    return `<div class="cartrow"><div><b>${escapeHtml(pickName(x))}</b><div class="muted">${money(x.p)} × ${q}</div></div><div><b>${money(x.p*q)}</b><br><button type="button" data-dec="${id}">−</button> ${q} <button type="button" data-inc="${id}">+</button></div></div>`;
-  }).join(""):`<div class="empty">${t().emptyCart}</div>`;
-  const sum=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
+    const x=items.find(i=>String(i.id)===String(id));
+    return `<div class="cartrow"><div><b>${escapeHtml(pickName(x))}</b><div class="muted">${money(x.p)} × ${q}</div></div><div><b>${money(x.p*q)}</b><br><button type="button" aria-label="Уменьшить количество" data-dec="${id}">−</button> <span>${q}</span> <button type="button" aria-label="Увеличить количество" data-inc="${id}">+</button></div></div>`;
+  }).join(""):`<div class="cart-empty-hint">${t().emptyCart}<br><span class="muted">${lang==="tj"?"Аз каталог мол илова кунед.":"Добавьте товары из каталога, чтобы оформить заказ."}</span></div>`;
+  const sum=rows.reduce((total,[id,q])=>total+Number(items.find(x=>String(x.id)===String(id)).p)*q,0);
+  document.getElementById("checkout").style.display=rows.length?"block":"none";
   document.getElementById("total").textContent=t().total+": "+money(sum);
+  document.getElementById("total").setAttribute("aria-live","polite");
   document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{
-    const id=b.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];updateCart();
+    const id=b.dataset.dec;cart[id]=(cart[id]||0)-1;if(cart[id]<=0)delete cart[id];updateCart();
   });
   document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{
-    const id=b.dataset.inc;cart[id]++;updateCart();
+    const id=b.dataset.inc;cart[id]=(cart[id]||0)+1;updateCart();
   });
 }
-
 function renderAdminList(){
   const box=document.getElementById("adminItemsList");
   if(!remoteItems.length&&!customItems.length){
@@ -892,7 +930,7 @@ document.getElementById("checkout").onsubmit=async e=>{
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
   }).join("\n");
   const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
-  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total);
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total,true);
 };
 
 document.getElementById("quickCheckout").onsubmit=async e=>{
