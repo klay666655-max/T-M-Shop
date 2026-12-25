@@ -163,6 +163,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
         <button type="button" class="admin-tab" data-admin-tab="audit" id="auditTabButton" style="display:none">🧾 Журнал действий</button>
+        <button type="button" class="admin-tab" data-admin-tab="notifications" id="notificationsTabButton" style="display:none">🔔 Уведомления <span id="ownerNotificationCount" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px">0</span></button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -211,6 +212,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <h3 style="margin-top:20px">Журнал действий</h3>
         <p class="muted">История добавления, изменения цены, редактирования, одобрения и удаления товаров.</p>
         <div id="adminAuditList"><div class="muted">Загрузка журнала…</div></div>
+      </section>
+      <section class="admin-section" id="adminNotificationsTab">
+        <h3 style="margin-top:20px">Уведомления владельца</h3>
+        <p class="muted">Новые товары продавцов, отправка на проверку, изменение цен и новые заказы.</p>
+        <div id="adminNotificationsList"><div class="muted">Загрузка уведомлений…</div></div>
       </section>
     </div>
   </aside>
@@ -352,6 +358,7 @@ const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">"
 let isAdminAuthed=false;
 let currentRole=null;
 let currentUser=null;
+let ownerNotificationsChannel=null;
 let editingProductId=null;
 let lang=localStorage.getItem("tm_lang")||"ru";
 if(!["ru","tj"].includes(lang))lang="ru";
@@ -457,6 +464,37 @@ async function renderAuditLog(){
   }).join("");
 }
 
+async function renderOwnerNotifications(){
+  if(!isAdminAuthed||currentRole!=="owner")return;
+  const box=document.getElementById("adminNotificationsList");
+  const badge=document.getElementById("ownerNotificationCount");
+  if(!box)return;
+  const {data,error}=await supabaseClient.from("owner_notifications").select("*").order("created_at",{ascending:false}).limit(100);
+  if(error){box.textContent="Не удалось загрузить уведомления: "+error.message;return;}
+  const rows=data||[];
+  const unread=rows.filter(x=>!x.read_at).length;
+  if(badge){badge.textContent=String(unread);badge.style.display=unread?"inline-block":"none";}
+  if(!rows.length){box.innerHTML='<div class="empty">Уведомлений пока нет.</div>';return;}
+  const typeIcons={product_pending:"🛍️",price_changed:"💰",new_order:"📦"};
+  box.innerHTML=rows.map(row=>{
+    const isUnread=!row.read_at;
+    return '<article class="quick-summary" style="'+(isUnread?'border-left:4px solid #2457e6;':'opacity:.78;')+'"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><b>'+(typeIcons[row.notification_type]||"🔔")+' '+escapeHtml(row.title)+'</b>'+(isUnread?'<span style="font-size:11px;color:#2457e6;font-weight:800">НОВОЕ</span>':'')+'</div><div style="margin:7px 0">'+escapeHtml(row.message)+'</div><div class="muted">'+new Date(row.created_at).toLocaleString("ru-RU")+'</div>'+(row.details?.customer_phone?'<div class="muted">Телефон: '+escapeHtml(row.details.customer_phone)+'</div>':'')+(isUnread?'<button type="button" class="btn-ghost" data-notification-read="'+row.id+'" style="margin-top:10px;padding:7px 10px">Отметить прочитанным</button>':'')+'</article>';
+  }).join("");
+  box.querySelectorAll("[data-notification-read]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const {error:updateError}=await supabaseClient.from("owner_notifications").update({read_at:new Date().toISOString()}).eq("id",btn.dataset.notificationRead);
+    if(updateError){alert("Не удалось отметить уведомление: "+updateError.message);return;}
+    await renderOwnerNotifications();
+  }));
+}
+
+function subscribeOwnerNotifications(){
+  if(!isAdminAuthed||currentRole!=="owner"||!currentUser?.id)return;
+  if(ownerNotificationsChannel)return;
+  ownerNotificationsChannel=supabaseClient.channel("owner-notifications-"+currentUser.id)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"owner_notifications"},()=>renderOwnerNotifications())
+    .subscribe();
+}
+
 async function renderAdminOrders(){
   if(!isAdminAuthed)return;
   const box=document.getElementById("adminOrdersList");if(!box)return;
@@ -478,8 +516,10 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminProductsTab").classList.toggle("active",btn.dataset.adminTab==="products");
   document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
   document.getElementById("adminAuditTab").classList.toggle("active",btn.dataset.adminTab==="audit");
+  document.getElementById("adminNotificationsTab").classList.toggle("active",btn.dataset.adminTab==="notifications");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
+  if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
 }));
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
@@ -488,12 +528,24 @@ function syncAdminAuthUI(){
   if(ordersTab)ordersTab.style.display=currentRole==="owner"?"":"none";
   const auditTab=document.getElementById("auditTabButton");
   if(auditTab)auditTab.style.display=currentRole==="owner"?"":"none";
+  const notificationsTab=document.getElementById("notificationsTabButton");
+  if(notificationsTab)notificationsTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
     document.getElementById("authError").textContent="";
     renderAdminList();
-    if(currentRole==="owner")renderAdminOrders();
+    if(currentRole==="owner"){
+      renderAdminOrders();
+      renderOwnerNotifications();
+      subscribeOwnerNotifications();
+    }else if(ownerNotificationsChannel){
+      supabaseClient.removeChannel(ownerNotificationsChannel);
+      ownerNotificationsChannel=null;
+    }
+  }else if(ownerNotificationsChannel){
+    supabaseClient.removeChannel(ownerNotificationsChannel);
+    ownerNotificationsChannel=null;
   }
 }
 
