@@ -361,7 +361,7 @@ async function loadProductsFromDatabase(){
     p:Number(p.price),e:p.emoji||"📦",
     storage_path:p.storage_path||"",
     image_url:p.image_url||(p.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+p.storage_path:""),
-    description:{ru:p.description_ru||"",tj:p.description_tj||""}
+    description:{ru:p.description_ru||"",tj:p.description_tj||""},owner_id:p.owner_id||null,approval_status:p.approval_status||"approved"
   }));
   category="all";renderCats();renderProducts();updateCart();
 }
@@ -369,6 +369,8 @@ const saveCustomItems=()=>localStorage.setItem(STORAGE_CUSTOM_ITEMS,JSON.stringi
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 
 let isAdminAuthed=false;
+let currentRole=null;
+let currentUser=null;
 let editingProductId=null;
 let lang=localStorage.getItem("tm_lang")||"ru";
 if(!["ru","tj"].includes(lang))lang="ru";
@@ -486,10 +488,12 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
+  const ordersTab=document.querySelector('[data-admin-tab="orders"]');
+  if(ordersTab)ordersTab.style.display=currentRole==="owner"?"":"none";
   if(isAdminAuthed){
     document.getElementById("authError").textContent="";
     renderAdminList();
-    renderAdminOrders();
+    if(currentRole==="owner")renderAdminOrders();
   }
 }
 
@@ -750,14 +754,14 @@ document.getElementById("adminLoginForm").onsubmit=async e=>{
   const errorBox=document.getElementById("authError");
   errorBox.textContent="Проверяем доступ…";
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error||data.user?.app_metadata?.role!=="admin"){
+  if(error||!["admin","owner"].includes(data.user?.app_metadata?.role)){
     await supabaseClient.auth.signOut();
     isAdminAuthed=false;
     errorBox.textContent=error?.message||"У этой учётной записи нет прав администратора.";
     syncAdminAuthUI();
     return;
   }
-  isAdminAuthed=true;
+  isAdminAuthed=true;currentUser=data.user;currentRole=data.user.app_metadata?.role||"admin";
   e.target.reset();
   syncAdminAuthUI();
 };
@@ -776,7 +780,8 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
     document.getElementById("adminContent").style.display="none";
     return;
   }
-  isAdminAuthed=!!session?.user&&session.user.app_metadata?.role==="admin";
+  currentUser=session?.user||null;currentRole=session?.user?.app_metadata?.role||null;
+  isAdminAuthed=!!currentUser&&["admin","owner"].includes(currentRole);
   if(session?.user?.email)document.getElementById("adminUserLabel").textContent=session.user.email;
   syncAdminAuthUI();
 });
@@ -790,7 +795,7 @@ document.getElementById("passwordRecoveryForm").onsubmit=async e=>{
 
 document.getElementById("logoutBtn").onclick=async()=>{
   await supabaseClient.auth.signOut();
-  isAdminAuthed=false;
+  isAdminAuthed=false;currentRole=null;currentUser=null;
   syncAdminAuthUI();
 };
 
@@ -813,7 +818,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
   let uploadedPath="";
   if(imageFile && imageFile.size>0){
     const ext=imageFile.type==="image/png"?"png":imageFile.type==="image/webp"?"webp":"jpg";
-    uploadedPath=crypto.randomUUID()+"."+ext;
+    uploadedPath=(currentUser?.id||"owner")+"/"+crypto.randomUUID()+"."+ext;
     const {error:uploadError}=await supabaseClient.storage.from("product-images").upload(uploadedPath,imageFile,{cacheControl:"3600",upsert:false,contentType:imageFile.type});
     if(uploadError){errorBox.textContent="Не удалось загрузить фотографию: "+uploadError.message;return;}
     storagePath=uploadedPath;
@@ -823,7 +828,9 @@ document.getElementById("addProductForm").onsubmit=async e=>{
     name_ru:nameRu,name_tj:nameTj,name_en:nameRu,category:categoryKey,
     price,emoji:String(f.get("emoji")||"📦").trim()||"📦",
     description_ru:descriptionRu,description_tj:descriptionTj,
-    image_url:imageUrl||null,storage_path:storagePath||null
+    image_url:imageUrl||null,storage_path:storagePath||null,
+    owner_id:currentRole==="owner"?(existing?.owner_id||null):currentUser?.id,
+    approval_status:currentRole==="owner"?"approved":"pending"
   };
   let data,error;
   if(editingProductId){
@@ -843,7 +850,7 @@ document.getElementById("addProductForm").onsubmit=async e=>{
     n:{ru:data.name_ru,tj:data.name_tj||data.name_ru},
     p:Number(data.price),e:data.emoji||"📦",storage_path:data.storage_path||"",
     image_url:data.image_url||(data.storage_path?"https://emaiqkavwscjmqqxkuki.supabase.co/storage/v1/object/public/product-images/"+data.storage_path:""),
-    description:{ru:data.description_ru||"",tj:data.description_tj||""}
+    description:{ru:data.description_ru||"",tj:data.description_tj||""},owner_id:data.owner_id||null,approval_status:data.approval_status||"pending"
   };
   if(editingProductId){
     remoteItems=remoteItems.map(x=>String(x.id)===String(data.id)?updated:x);
