@@ -168,6 +168,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab" data-admin-tab="finance" id="financeTabButton" style="display:none">💰 Финансы</button>
         <button type="button" class="admin-tab" data-admin-tab="promos" id="promoTabButton" style="display:none">🎟️ Промокоды</button>
         <button type="button" class="admin-tab" data-admin-tab="imports" id="importTabButton" style="display:none">📥 Импорт товаров</button>
+        <button type="button" class="admin-tab" data-admin-tab="banners" id="bannerTabButton" style="display:none">🖼️ Баннеры</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -294,6 +295,23 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         </form>
         <h4>Черновики импорта</h4>
         <div id="adminImportDraftsList"><div class="muted">Загрузка черновиков…</div></div>
+      </section>
+      <section class="admin-section" id="adminBannersTab">
+        <h3 style="margin-top:20px">Баннеры и акции на главной</h3>
+        <p class="muted">Добавляйте баннеры на русском и таджикском. Изображения должны иметь прямую HTTPS-ссылку.</p>
+        <form id="storeBannerForm" class="admin-form" style="margin-top:14px">
+          <label for="bannerTitleRu">Заголовок (RU)</label><input id="bannerTitleRu" required maxlength="120">
+          <label for="bannerTitleTj">Сарлавҳа (TJ)</label><input id="bannerTitleTj" maxlength="120">
+          <label for="bannerSubtitleRu">Подзаголовок (RU)</label><input id="bannerSubtitleRu" maxlength="240">
+          <label for="bannerSubtitleTj">Зерсарлавҳа (TJ)</label><input id="bannerSubtitleTj" maxlength="240">
+          <label for="bannerImageUrl">Ссылка на изображение (HTTPS)</label><input id="bannerImageUrl" type="url" placeholder="https://..." maxlength="2000">
+          <label for="bannerSortOrder">Порядок показа</label><input id="bannerSortOrder" type="number" value="0" step="1">
+          <label><input id="bannerActive" type="checkbox" checked style="width:auto"> Активен</label>
+          <button type="submit" style="width:100%">Добавить баннер</button>
+          <p class="auth-error" id="bannerFormMessage" aria-live="polite"></p>
+        </form>
+        <h4>Текущие баннеры</h4>
+        <div id="adminBannersList"><div class="muted">Загрузка баннеров…</div></div>
       </section>
     </div>
   </aside>
@@ -760,11 +778,13 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminFinanceTab").classList.toggle("active",btn.dataset.adminTab==="finance");
   document.getElementById("adminPromosTab").classList.toggle("active",btn.dataset.adminTab==="promos");
   document.getElementById("adminImportsTab").classList.toggle("active",btn.dataset.adminTab==="imports");
+  document.getElementById("adminBannersTab").classList.toggle("active",btn.dataset.adminTab==="banners");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
   if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
   if(btn.dataset.adminTab==="promos"&&currentRole==="owner")renderPromoCodes();
   if(btn.dataset.adminTab==="imports"&&currentRole==="owner")renderImportDrafts();
+  if(btn.dataset.adminTab==="banners"&&currentRole==="owner")renderStoreBanners();
   if(btn.dataset.adminTab==="statistics"&&currentRole==="owner")renderOwnerStatistics();
   if(btn.dataset.adminTab==="finance"&&currentRole==="owner")renderOwnerFinance();
 }));
@@ -793,6 +813,27 @@ document.getElementById("financeEntryForm")?.addEventListener("submit",async e=>
   await renderOwnerFinance();
 });
 
+async function renderStoreBanners(){
+ const box=document.getElementById("adminBannersList");
+ if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
+ box.textContent="Загрузка…";
+ const {data,error}=await supabaseClient.from("store_banners").select("*").order("sort_order",{ascending:true}).limit(100);
+ if(error){box.textContent="Не удалось загрузить баннеры: "+error.message;return;}
+ if(!data?.length){box.innerHTML='<div class="muted">Баннеров пока нет.</div>';return;}
+ box.innerHTML=data.map(b=>'<div class="quick-summary"><div style="display:flex;gap:12px;align-items:center">'+(b.image_url?'<img src="'+escapeHtml(b.image_url)+'" alt="" style="width:78px;height:78px;object-fit:cover;border-radius:9px">':'')+'<div><b>'+escapeHtml(b.title_ru)+'</b><div class="muted">'+escapeHtml(b.title_tj||"")+'</div><div class="muted">'+(b.active?"Активен":"Отключён")+'</div></div></div><div class="admin-actions"><button type="button" class="btn-ghost" data-banner-toggle="'+b.id+'" data-active="'+(!b.active)+'">'+(b.active?"Отключить":"Включить")+'</button><button type="button" class="btn-danger" data-banner-delete="'+b.id+'">Удалить</button></div></div>').join("");
+ box.querySelectorAll("[data-banner-toggle]").forEach(btn=>btn.onclick=async()=>{const {error}=await supabaseClient.from("store_banners").update({active:btn.dataset.active==="true"}).eq("id",btn.dataset.bannerToggle);if(error){alert(error.message);return;}renderStoreBanners();});
+ box.querySelectorAll("[data-banner-delete]").forEach(btn=>btn.onclick=async()=>{if(!confirm("Удалить баннер?"))return;const {error}=await supabaseClient.from("store_banners").delete().eq("id",btn.dataset.bannerDelete);if(error){alert(error.message);return;}renderStoreBanners();});
+}
+document.getElementById("storeBannerForm").onsubmit=async e=>{
+ e.preventDefault();if(currentRole!=="owner"){alert("Только владелец может управлять баннерами.");return;}
+ const msg=document.getElementById("bannerFormMessage"),raw=document.getElementById("bannerImageUrl").value.trim();
+ if(raw){try{if(new URL(raw).protocol!=="https:")throw new Error();}catch{msg.textContent="Изображение должно иметь корректную HTTPS-ссылку.";return;}}
+ const payload={title_ru:document.getElementById("bannerTitleRu").value.trim(),title_tj:document.getElementById("bannerTitleTj").value.trim()||null,subtitle_ru:document.getElementById("bannerSubtitleRu").value.trim()||null,subtitle_tj:document.getElementById("bannerSubtitleTj").value.trim()||null,image_url:raw||null,sort_order:Number(document.getElementById("bannerSortOrder").value)||0,active:document.getElementById("bannerActive").checked};
+ msg.textContent="Сохранение…";
+ const {error}=await supabaseClient.from("store_banners").insert(payload);
+ if(error){msg.textContent=error.message;return;}
+ document.getElementById("storeBannerForm").reset();document.getElementById("bannerActive").checked=true;msg.textContent="Баннер добавлен.";renderStoreBanners();
+};
 async function renderImportDrafts(){
   const box=document.getElementById("adminImportDraftsList");
   if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
@@ -874,6 +915,8 @@ function syncAdminAuthUI(){
   if(promoTab)promoTab.style.display=currentRole==="owner"?"":"none";
   const importTab=document.getElementById("importTabButton");
   if(importTab)importTab.style.display=currentRole==="owner"?"":"none";
+  const bannerTab=document.getElementById("bannerTabButton");
+  if(bannerTab)bannerTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
