@@ -162,6 +162,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <nav class="admin-tabs" aria-label="Разделы администратора">
         <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
+        <button type="button" class="admin-tab" data-admin-tab="audit" id="auditTabButton" style="display:none">🧾 Журнал действий</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -205,6 +206,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <section class="admin-section" id="adminOrdersTab">
         <h3 id="adminOrdersTitle" style="margin-top:20px">Заказы клиентов</h3>
         <div id="adminOrdersList"></div>
+      </section>
+      <section class="admin-section" id="adminAuditTab">
+        <h3 style="margin-top:20px">Журнал действий</h3>
+        <p class="muted">История добавления, изменения цены, редактирования, одобрения и удаления товаров.</p>
+        <div id="adminAuditList"><div class="muted">Загрузка журнала…</div></div>
       </section>
     </div>
   </aside>
@@ -433,6 +439,24 @@ function syncPaymentUI(){
   syncPaymentGroup("quick","quickPayBox","quickPayBoxTitle","quickPayNum","quickPayBoxDetails","copyQuickRequisitesBtn","quickSubmitBtn");
 }
 
+async function renderAuditLog(){
+  if(!isAdminAuthed||currentRole!=="owner")return;
+  const box=document.getElementById("adminAuditList");
+  if(!box)return;
+  box.innerHTML='<div class="muted">Загрузка журнала…</div>';
+  const {data,error}=await supabaseClient.from("audit_logs").select("*").order("created_at",{ascending:false}).limit(200);
+  if(error){box.textContent="Не удалось загрузить журнал: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="empty">Действий пока нет. Новые действия с товарами будут записываться автоматически.</div>';return;}
+  const labels={created:"Добавил товар",updated:"Изменил товар",price_changed:"Изменил цену",approved:"Одобрил товар",deleted:"Удалил товар"};
+  const roleNames={owner:"Владелец",admin:"Продавец",unknown:"Неизвестно"};
+  box.innerHTML=data.map(row=>{
+    const d=row.details||{};
+    const priceText=row.action==="price_changed"?"<div class='muted'>Цена: "+escapeHtml(d.old_price??"—")+" → "+escapeHtml(d.new_price??"—")+" сомони</div>":"";
+    const statusText=row.action==="approved"?"<div class='muted'>Статус: "+escapeHtml(d.old_status||"—")+" → "+escapeHtml(d.new_status||"approved")+"</div>":"";
+    return '<article class="quick-summary"><b>'+escapeHtml(labels[row.action]||row.action)+'</b><div>'+escapeHtml(d.name_ru||"Товар")+'</div><div class="muted">'+new Date(row.created_at).toLocaleString("ru-RU")+' · '+escapeHtml(roleNames[row.actor_role]||row.actor_role||"Пользователь")+'</div>'+priceText+statusText+'<div class="muted">ID пользователя: '+escapeHtml(row.actor_id||"не указан")+'</div></article>';
+  }).join("");
+}
+
 async function renderAdminOrders(){
   if(!isAdminAuthed)return;
   const box=document.getElementById("adminOrdersList");if(!box)return;
@@ -453,13 +477,17 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.querySelectorAll("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===btn));
   document.getElementById("adminProductsTab").classList.toggle("active",btn.dataset.adminTab==="products");
   document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
+  document.getElementById("adminAuditTab").classList.toggle("active",btn.dataset.adminTab==="audit");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
+  if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
 }));
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
   const ordersTab=document.querySelector('[data-admin-tab="orders"]');
   if(ordersTab)ordersTab.style.display=currentRole==="owner"?"":"none";
+  const auditTab=document.getElementById("auditTabButton");
+  if(auditTab)auditTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
