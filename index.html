@@ -438,15 +438,15 @@ function renderSellerContactLinks(item){
   if(!c)return "";
   const links=[];
   const phone=String(c.phone||"").trim();
-  const phoneDigits=phone.replace(/[^+\\d]/g,"");
-  const waDigits=String(c.whatsapp||"").replace(/\\D/g,"");
+  const phoneDigits=phone.replace(/[^+\d]/g,"");
+  const waDigits=String(c.whatsapp||"").replace(/\D/g,"");
   const telegram=String(c.telegram||"").trim();
   if(phoneDigits)links.push('<a class="btn-ghost" href="tel:'+escapeHtml(phoneDigits)+'">☎ '+(lang==="tj"?"Телефон":"Телефон")+'</a>');
   if(waDigits)links.push('<a class="btn-ghost" href="https://wa.me/'+escapeHtml(waDigits)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>');
   if(telegram){
     const tgName=telegram.replace(/^@/,"");
-    const tgUrl=/^https:\\/\\/t\\.me\\/[A-Za-z0-9_]{5,32}\\/?$/.test(telegram)?telegram:"https://t.me/"+tgName;
-    if(/^https:\\/\\/t\\.me\\/[A-Za-z0-9_]{5,32}\\/?$/.test(tgUrl))links.push('<a class="btn-ghost" href="'+escapeHtml(tgUrl)+'" target="_blank" rel="noopener noreferrer">Telegram</a>');
+    const tgUrl=/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(telegram)?telegram:"https://t.me/"+tgName;
+    if(/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(tgUrl))links.push('<a class="btn-ghost" href="'+escapeHtml(tgUrl)+'" target="_blank" rel="noopener noreferrer">Telegram</a>');
   }
   return links.length?'<div class="seller-contact-links" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+links.join("")+'</div>':"";
 }
