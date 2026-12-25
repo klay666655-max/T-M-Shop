@@ -638,12 +638,22 @@ async function renderOwnerFinance(){
   summary.innerHTML='<div class="muted">Загружаем финансовые данные…</div>';
   list.innerHTML='<div class="muted">Загружаем записи…</div>';
   try{
-    const [{data:orders,error:ordersError},{data:entries,error:entriesError}]=await Promise.all([
-      supabaseClient.from("orders").select("total,status").eq("status","delivered"),
-      supabaseClient.from("financial_entries").select("*").order("created_at",{ascending:false}).limit(300)
+    async function loadAllRows(queryFactory){
+      const all=[];let from=0;
+      while(true){
+        const {data,error}=await queryFactory().range(from,from+999);
+        if(error)throw error;
+        all.push(...(data||[]));
+        if(!data||data.length<1000)break;
+        from+=1000;
+        if(from>=100000)break;
+      }
+      return all;
+    }
+    const [orders,entries]=await Promise.all([
+      loadAllRows(()=>supabaseClient.from("orders").select("total,status").eq("status","delivered")),
+      loadAllRows(()=>supabaseClient.from("financial_entries").select("*").order("created_at",{ascending:false}))
     ]);
-    if(ordersError)throw ordersError;
-    if(entriesError)throw entriesError;
     const rows=entries||[];
     const revenue=(orders||[]).reduce((s,o)=>s+Number(o.total||0),0);
     const expenses=rows.filter(x=>x.entry_type==="expense").reduce((s,x)=>s+Number(x.amount||0),0);
