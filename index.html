@@ -113,6 +113,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <label for="paymentMethod">Оплата / Тарзи пардохт</label>
       <select required name="payment_method" id="paymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
       <p class="muted">При оплате переводом отправьте подтверждение в WhatsApp. Оплата будет отмечена после проверки.</p>
+      <label for="promoCodeInput">Промокод / Рамзи тахфиф</label><div style="display:flex;gap:8px"><input id="promoCodeInput" maxlength="30" placeholder="WELCOME10" style="flex:1;min-width:0"><button type="button" id="applyPromoCode" style="white-space:nowrap">Применить</button></div><p class="muted" id="promoCodeMessage" aria-live="polite"></p>
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
       <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
     </form>
@@ -430,6 +431,7 @@ if(!["ru","tj"].includes(lang))lang="ru";
 let payMethod="wa";
 let quickItemId=null;
 let category="all",cart={};
+let activePromo=null;
 let favorites=(()=>{try{return JSON.parse(localStorage.getItem("tm_favorites_v1")||"[]").map(String)}catch{return []}})();
 let favoritesOnly=false;
 const favoriteLabel=()=>lang==="tj"?"Дӯстдошта":"Избранное";
@@ -659,7 +661,7 @@ async function lookupCustomerOrder(code,phone){
   renderOrderResult(order);
   return order;
 }
-async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false,deliveryMethod="delivery",paymentMethod="cash_on_delivery"){
+async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false,deliveryMethod="delivery",paymentMethod="cash_on_delivery",promoCode=null){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
     return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
@@ -668,7 +670,7 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
   const {error}=await supabaseClient.from("orders").insert({
     tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
-    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:deliveryMethod==="pickup"?"pickup":"delivery",payment_method:["alif","dc"].includes(paymentMethod)?paymentMethod:"cash_on_delivery",payment_status:["alif","dc"].includes(paymentMethod)?"awaiting_confirmation":"unpaid",...(currentUser?{customer_id:currentUser.id}:{})
+    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:deliveryMethod==="pickup"?"pickup":"delivery",payment_method:["alif","dc"].includes(paymentMethod)?paymentMethod:"cash_on_delivery",payment_status:["alif","dc"].includes(paymentMethod)?"awaiting_confirmation":"unpaid",promo_code:promoCode||null,...(currentUser?{customer_id:currentUser.id}:{})
   });
   if(error){
     if(waWindow)waWindow.close();
@@ -677,6 +679,9 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   }
   if(clearCartAfterOrder){
     cart={};
+    activePromo=null;
+    document.getElementById("promoCodeInput").value="";
+    document.getElementById("promoCodeMessage").textContent="";
     updateCart();
     document.getElementById("overlay").style.display="none";
   }
@@ -690,8 +695,10 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   document.getElementById("copyTrackingCode").onclick=async()=>{await navigator.clipboard.writeText(code);document.getElementById("copyTrackingCode").textContent=ct().copied;};
   await lookupCustomerOrder(code,phone);
   const deliveryLabel=deliveryMethod==="pickup"?"Самовывоз (согласовать в WhatsApp)":"Доставка";
+  const orderSubtotal=rows.reduce((sum,[id,q])=>sum+Number(getAllItems().find(x=>String(x.id)===String(id))?.p||0)*q,0);
+  const appliedDiscount=promoCode?Math.max(0,orderSubtotal-Number(total)):0;
   const paymentLabel=paymentMethod==="alif"?"Перевод Alif":paymentMethod==="dc"?"Перевод DC":"Оплата при получении";
-  const message="НОВЫЙ ЗАКАЗ — SMART MARKET\\nИмя: "+name+"\\nТелефон: "+phone+"\\nПолучение: "+deliveryLabel+"\\nАдрес / ориентир: "+address+"\\nОплата: "+paymentLabel+"\\nСтатус оплаты: "+(["alif","dc"].includes(paymentMethod)?"ожидает подтверждения":"не оплачено")+"\\n\\nТовары:\\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\\n")+"\\n\\nИтого: "+money(total)+"\\nКод отслеживания: "+code;
+  const message="НОВЫЙ ЗАКАЗ — SMART MARKET\\nИмя: "+name+"\\nТелефон: "+phone+"\\nПолучение: "+deliveryLabel+"\\nАдрес / ориентир: "+address+"\\nОплата: "+paymentLabel+"\\nСтатус оплаты: "+(["alif","dc"].includes(paymentMethod)?"ожидает подтверждения":"не оплачено")+(promoCode?"\\nПромокод: "+promoCode+"\\nСкидка: "+money(appliedDiscount):"")+"\\n\\nТовары:\\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\\n")+"\\n\\nИтого: "+money(total)+"\\nКод отслеживания: "+code;
   const waUrl="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);
   if(waWindow)waWindow.location.href=waUrl;
 }
@@ -761,7 +768,8 @@ function updateCart(){
   }).join(""):`<div class="cart-empty-hint">${t().emptyCart}<br><span class="muted">${lang==="tj"?"Аз каталог мол илова кунед.":"Добавьте товары из каталога, чтобы оформить заказ."}</span></div>`;
   const sum=rows.reduce((total,[id,q])=>total+Number(items.find(x=>String(x.id)===String(id)).p)*q,0);
   document.getElementById("checkout").style.display=rows.length?"block":"none";
-  document.getElementById("total").textContent=t().total+": "+money(sum);
+  const promoDiscount=activePromo?(activePromo.discount_type==="percent"?Math.min(sum,Math.round(sum*Number(activePromo.discount_value))/100):Math.min(sum,Number(activePromo.discount_value))):0;
+  document.getElementById("total").textContent=t().total+": "+money(sum-promoDiscount)+(promoDiscount>0?" (скидка "+money(promoDiscount)+")":"");
   document.getElementById("total").setAttribute("aria-live","polite");
   document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.dec;cart[id]=(cart[id]||0)-1;if(cart[id]<=0)delete cart[id];updateCart();
@@ -1016,6 +1024,9 @@ document.getElementById("logoBtn").onclick=()=>{
 if(isAdminPage||location.hash==="#admin")openAdminPanel();
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin")openAdminPanel();});
 
+document.getElementById("applyPromoCode").onclick=async()=>{const msg=document.getElementById("promoCodeMessage"),code=document.getElementById("promoCodeInput").value.trim().toUpperCase();if(!code){activePromo=null;msg.textContent="Введите промокод.";updateCart();return;}msg.textContent="Проверяем промокод…";const {data,error}=await supabaseClient.from("promo_codes").select("code,discount_type,discount_value,max_uses,uses_count,starts_at,ends_at").eq("code",code).eq("active",true).maybeSingle();if(error||!data){activePromo=null;msg.textContent="Промокод не найден или отключён.";updateCart();return;}const now=Date.now();if((data.starts_at&&new Date(data.starts_at).getTime()>now)||(data.ends_at&&new Date(data.ends_at).getTime()<=now)||(data.max_uses!==null&&Number(data.uses_count)>=Number(data.max_uses))){activePromo=null;msg.textContent="Срок действия промокода истёк или лимит использований исчерпан.";updateCart();return;}activePromo=data;msg.textContent="Промокод применён.";updateCart();};
+document.getElementById("promoCodeInput").addEventListener("input",()=>{activePromo=null;document.getElementById("promoCodeMessage").textContent="Нажмите «Применить», чтобы проверить код.";updateCart();});
+
 document.getElementById("checkout").onsubmit=async e=>{
   e.preventDefault();
   const items=getAllItems();
@@ -1027,7 +1038,8 @@ document.getElementById("checkout").onsubmit=async e=>{
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
   }).join("\n");
   const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
-  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total,true,f.get("delivery_method"),f.get("payment_method"));
+  const promoDiscount=activePromo?(activePromo.discount_type==="percent"?Math.min(total,Math.round(total*Number(activePromo.discount_value))/100):Math.min(total,Number(activePromo.discount_value))):0;
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total-promoDiscount,true,f.get("delivery_method"),f.get("payment_method"),activePromo?.code||null);
 };
 
 document.getElementById("quickCheckout").onsubmit=async e=>{
