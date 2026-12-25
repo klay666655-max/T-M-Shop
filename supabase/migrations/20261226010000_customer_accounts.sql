@@ -15,3 +15,8 @@ with check (
 create policy "Customers can read their own orders"
 on public.orders for select to authenticated
 using (customer_id = (select auth.uid()));
+
+-- Keep table privileges minimal; RLS remains the row-level boundary.
+revoke all on table public.orders from anon, authenticated;
+grant insert on table public.orders to anon;
+grant select, insert, update on table public.orders to authenticated;
