@@ -108,7 +108,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="phone" id="inputPhone" type="tel" placeholder="+992 ...">
       <label id="labelAddress">Адрес доставки в Душанбе</label>
       <input required name="address" id="inputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
-
+      <label for="deliveryMethod">Получение / Тарзи гирифтани фармоиш</label>
+      <select required name="delivery_method" id="deliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
+      <label for="paymentMethod">Оплата / Тарзи пардохт</label>
+      <select required name="payment_method" id="paymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
+      <p class="muted">При оплате переводом отправьте подтверждение в WhatsApp. Оплата будет отмечена после проверки.</p>
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
       <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
     </form>
@@ -130,7 +134,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="phone" id="quickInputPhone" type="tel" placeholder="+992 ...">
       <label id="quickLabelAddress">Адрес доставки в Душанбе</label>
       <input required name="address" id="quickInputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
-
+      <label for="quickDeliveryMethod">Получение / Тарзи гирифтани фармоиш</label>
+      <select required name="delivery_method" id="quickDeliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
+      <label for="quickPaymentMethod">Оплата / Тарзи пардохт</label>
+      <select required name="payment_method" id="quickPaymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
       <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
     </form>
   </aside>
@@ -652,7 +659,7 @@ async function lookupCustomerOrder(code,phone){
   renderOrderResult(order);
   return order;
 }
-async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false){
+async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false,deliveryMethod="delivery",paymentMethod="cash_on_delivery"){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
     return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
@@ -661,7 +668,7 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
   const {error}=await supabaseClient.from("orders").insert({
     tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
-    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:"delivery",...(currentUser?{customer_id:currentUser.id}:{})
+    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:deliveryMethod==="pickup"?"pickup":"delivery",payment_method:["alif","dc"].includes(paymentMethod)?paymentMethod:"cash_on_delivery",payment_status:["alif","dc"].includes(paymentMethod)?"awaiting_confirmation":"unpaid",...(currentUser?{customer_id:currentUser.id}:{})
   });
   if(error){
     if(waWindow)waWindow.close();
@@ -682,7 +689,9 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   document.getElementById("trackingResult").innerHTML='<div class="quick-summary"><b>'+ct().created+'</b><p><b>'+ct().orderCode+': '+escapeHtml(code)+'</b></p><button type="button" class="btn-ghost" id="copyTrackingCode">'+ct().copy+'</button></div>';
   document.getElementById("copyTrackingCode").onclick=async()=>{await navigator.clipboard.writeText(code);document.getElementById("copyTrackingCode").textContent=ct().copied;};
   await lookupCustomerOrder(code,phone);
-  const message="НОВЫЙ ЗАКАЗ — Т. М. Shop\nИмя: "+name+"\nТелефон: "+phone+"\nАдрес доставки: "+address+"\n\nТовары:\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\n")+"\n\nИтого: "+money(total)+"\nКод отслеживания: "+code;
+  const deliveryLabel=deliveryMethod==="pickup"?"Самовывоз (согласовать в WhatsApp)":"Доставка";
+  const paymentLabel=paymentMethod==="alif"?"Перевод Alif":paymentMethod==="dc"?"Перевод DC":"Оплата при получении";
+  const message="НОВЫЙ ЗАКАЗ — SMART MARKET\\nИмя: "+name+"\\nТелефон: "+phone+"\\nПолучение: "+deliveryLabel+"\\nАдрес / ориентир: "+address+"\\nОплата: "+paymentLabel+"\\nСтатус оплаты: "+(["alif","dc"].includes(paymentMethod)?"ожидает подтверждения":"не оплачено")+"\\n\\nТовары:\\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\\n")+"\\n\\nИтого: "+money(total)+"\\nКод отслеживания: "+code;
   const waUrl="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);
   if(waWindow)waWindow.location.href=waUrl;
 }
@@ -1018,7 +1027,7 @@ document.getElementById("checkout").onsubmit=async e=>{
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
   }).join("\n");
   const total=rows.reduce((s,[id,q])=>s+items.find(x=>x.id==id).p*q,0);
-  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total,true);
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),rows,total,true,f.get("delivery_method"),f.get("payment_method"));
 };
 
 document.getElementById("quickCheckout").onsubmit=async e=>{
@@ -1026,7 +1035,7 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
-  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),[[x.id,1]],Number(x.p));
+  await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),[[x.id,1]],Number(x.p),false,f.get("delivery_method"),f.get("payment_method"));
 };
 
 applyLanguage();
