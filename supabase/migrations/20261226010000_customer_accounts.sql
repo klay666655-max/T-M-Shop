@@ -20,3 +20,8 @@ using (customer_id = (select auth.uid()));
 revoke all on table public.orders from anon, authenticated;
 grant insert on table public.orders to anon;
 grant select, insert, update on table public.orders to authenticated;
+
+-- Guest order tracking intentionally uses this narrowly validated RPC to read an order
+-- by its random tracking code and matching phone number. Do not leave default PUBLIC EXECUTE.
+revoke execute on function public.lookup_customer_order(text, text) from public;
+grant execute on function public.lookup_customer_order(text, text) to anon, authenticated;
