@@ -157,9 +157,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <span class="muted"><b id="adminUserLabel">tahmina</b></span>
         <button type="button" class="btn-ghost" id="logoutBtn" style="padding:7px 12px;font-size:13px">Выйти</button>
         <a id="sellerManagementLink" href="/seller-management.html" style="display:none;text-decoration:none;background:#eaf0ff;color:#2457e6;padding:8px 12px;border-radius:9px;font-weight:700">Управление продавцами</a>
-        <button type="button" id="sellerContactToggle" style="display:none;background:#eaf0ff;color:#2457e6;padding:8px 12px;border-radius:9px;font-weight:700;border:0">Контакты продавца</button>
+        
       </div>
 
+<div id="sellerContactActions" style="display:none;margin:12px 0"><button type="button" id="sellerContactToggle" style="display:block;width:100%;background:#eaf0ff;color:#2457e6;padding:12px 14px;border-radius:10px;font-weight:750;border:1px solid #b9caff;text-align:left">☎️ Контакты продавца</button></div>
       <section id="sellerContactPanel" class="quick-summary" style="display:none;margin:14px 0">
         <h3 style="margin:0 0 8px">Контакты продавца</h3>
         <p class="muted">Укажите контакты, по которым покупатели смогут связаться с вами.</p>
@@ -992,11 +993,24 @@ function syncAdminAuthUI(){
   if(customerAccessTab)customerAccessTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
+  const contactActions=document.getElementById("sellerContactActions");
   const contactToggle=document.getElementById("sellerContactToggle");
   const contactPanel=document.getElementById("sellerContactPanel");
-  if(contactToggle)contactToggle.style.display=currentRole==="admin"?"inline-flex":"none";
+  if(contactActions)contactActions.style.display=currentRole==="admin"&&isAdminAuthed?"block":"none";
   if(contactPanel)contactPanel.style.display="none";
-  if(contactToggle)contactToggle.onclick=()=>{if(contactPanel){contactPanel.style.display=contactPanel.style.display==="none"?"block":"none";if(contactPanel.style.display==="block")contactPanel.scrollIntoView({behavior:"smooth",block:"start"});}};
+  if(contactToggle)contactToggle.onclick=async()=>{
+    if(!contactPanel)return;
+    const opening=contactPanel.style.display==="none";
+    if(opening){
+      await loadSellerContacts();
+      contactPanel.style.display="block";
+      contactToggle.textContent="✕ Скрыть контакты продавца";
+      contactPanel.scrollIntoView({behavior:"smooth",block:"start"});
+    }else{
+      contactPanel.style.display="none";
+      contactToggle.textContent="☎️ Контакты продавца";
+    }
+  };
   if(isAdminAuthed){
     document.getElementById("authError").textContent="";
     renderAdminList();
