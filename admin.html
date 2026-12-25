@@ -166,6 +166,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab" data-admin-tab="notifications" id="notificationsTabButton" style="display:none">🔔 Уведомления <span id="ownerNotificationCount" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px">0</span></button>
         <button type="button" class="admin-tab" data-admin-tab="statistics" id="statisticsTabButton" style="display:none">📊 Статистика</button>
         <button type="button" class="admin-tab" data-admin-tab="finance" id="financeTabButton" style="display:none">💰 Финансы</button>
+        <button type="button" class="admin-tab" data-admin-tab="promos" id="promoTabButton" style="display:none">🎟️ Промокоды</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -263,6 +264,23 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <button type="button" class="btn-ghost" id="refreshFinance" style="padding:8px 12px">Обновить</button>
         </div>
         <div id="adminFinanceList"><div class="muted">Загрузка записей…</div></div>
+      </section>
+      <section class="admin-section" id="adminPromosTab">
+        <h3 style="margin-top:20px">Промокоды и скидки</h3>
+        <p class="muted">Создавайте процентные или фиксированные скидки. Применение проверяется базой данных при сохранении заказа. Комиссия продавцов не затрагивается.</p>
+        <form id="promoCodeForm" class="admin-form" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px">
+          <label for="promoCode">Код промокода</label><input id="promoCode" required maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" placeholder="WELCOME10">
+          <label for="promoDiscountType">Тип скидки</label><select id="promoDiscountType"><option value="percent">Процент (%)</option><option value="fixed">Фиксированная сумма (сомони)</option></select>
+          <label for="promoDiscountValue">Размер скидки</label><input id="promoDiscountValue" type="number" min="0.01" step="0.01" required>
+          <label for="promoMaxUses">Максимум использований (необязательно)</label><input id="promoMaxUses" type="number" min="1" step="1" placeholder="Без лимита">
+          <label for="promoStartsAt">Начало действия (необязательно)</label><input id="promoStartsAt" type="datetime-local">
+          <label for="promoEndsAt">Окончание действия (необязательно)</label><input id="promoEndsAt" type="datetime-local">
+          <label><input id="promoActive" type="checkbox" checked style="width:auto"> Активен</label>
+          <button type="submit" style="width:100%;margin-top:10px">Создать промокод</button>
+          <p class="auth-error" id="promoFormMessage" aria-live="polite"></p>
+        </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 8px"><h4 style="margin:0">Все промокоды</h4><button type="button" class="btn-ghost" id="refreshPromoCodes">Обновить</button></div>
+        <div id="adminPromoCodesList"><div class="muted">Загрузка промокодов…</div></div>
       </section>
     </div>
   </aside>
@@ -727,9 +745,11 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminNotificationsTab").classList.toggle("active",btn.dataset.adminTab==="notifications");
   document.getElementById("adminStatisticsTab").classList.toggle("active",btn.dataset.adminTab==="statistics");
   document.getElementById("adminFinanceTab").classList.toggle("active",btn.dataset.adminTab==="finance");
+  document.getElementById("adminPromosTab").classList.toggle("active",btn.dataset.adminTab==="promos");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
   if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
+  if(btn.dataset.adminTab==="promos"&&currentRole==="owner")renderPromoCodes();
   if(btn.dataset.adminTab==="statistics"&&currentRole==="owner")renderOwnerStatistics();
   if(btn.dataset.adminTab==="finance"&&currentRole==="owner")renderOwnerFinance();
 }));
@@ -758,6 +778,39 @@ document.getElementById("financeEntryForm")?.addEventListener("submit",async e=>
   await renderOwnerFinance();
 });
 
+async function renderPromoCodes(){
+  const box=document.getElementById("adminPromoCodesList");
+  if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
+  box.textContent="Загрузка…";
+  const {data,error}=await supabaseClient.from("promo_codes").select("*").order("created_at",{ascending:false}).limit(200);
+  if(error){box.textContent="Не удалось загрузить промокоды: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="muted">Промокодов пока нет.</div>';return;}
+  box.innerHTML=data.map(p=>'<div class="quick-summary"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+escapeHtml(p.code)+'</b><span>'+(p.active?'<span style="color:#15803d">Активен</span>':'<span style="color:#b91c1c">Выключен</span>')+'</span></div><div>'+ (p.discount_type==="percent"?Number(p.discount_value)+"%":money(p.discount_value))+' скидка · использовано '+Number(p.uses_count||0)+(p.max_uses?" / "+p.max_uses:"")+'</div><div class="admin-actions"><button type="button" class="btn-ghost" data-promo-toggle="'+p.id+'" data-active="'+(!p.active)+'">'+(p.active?"Отключить":"Включить")+'</button><button type="button" class="btn-danger" data-promo-delete="'+p.id+'">Удалить</button></div></div>').join("");
+  box.querySelectorAll("[data-promo-toggle]").forEach(btn=>btn.onclick=async()=>{const {error}=await supabaseClient.from("promo_codes").update({active:btn.dataset.active==="true"}).eq("id",btn.dataset.promoToggle);if(error){alert("Не удалось изменить промокод: "+error.message);return;}renderPromoCodes();});
+  box.querySelectorAll("[data-promo-delete]").forEach(btn=>btn.onclick=async()=>{if(!confirm("Удалить промокод?"))return;const {error}=await supabaseClient.from("promo_codes").delete().eq("id",btn.dataset.promoDelete);if(error){alert("Не удалось удалить промокод: "+error.message);return;}renderPromoCodes();});
+}
+document.getElementById("promoCodeForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(currentRole!=="owner"){alert("Только владелец может управлять промокодами.");return;}
+  const msg=document.getElementById("promoFormMessage");
+  const code=document.getElementById("promoCode").value.trim().toUpperCase();
+  const type=document.getElementById("promoDiscountType").value;
+  const value=Number(document.getElementById("promoDiscountValue").value);
+  const maxRaw=document.getElementById("promoMaxUses").value;
+  const starts=document.getElementById("promoStartsAt").value;
+  const ends=document.getElementById("promoEndsAt").value;
+  if(!/^[A-Z0-9_-]{3,30}$/.test(code)||!Number.isFinite(value)||value<=0||(type==="percent"&&value>100)){msg.textContent="Проверьте код и размер скидки.";return;}
+  msg.textContent="Сохранение…";
+  const payload={code,discount_type:type,discount_value:value,max_uses:maxRaw?Number(maxRaw):null,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null,active:document.getElementById("promoActive").checked};
+  const {error}=await supabaseClient.from("promo_codes").insert(payload);
+  if(error){msg.textContent=error.message;return;}
+  document.getElementById("promoCodeForm").reset();
+  document.getElementById("promoActive").checked=true;
+  msg.textContent="Промокод создан.";
+  renderPromoCodes();
+};
+document.getElementById("refreshPromoCodes").onclick=renderPromoCodes;
+
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
@@ -771,6 +824,8 @@ function syncAdminAuthUI(){
   if(statisticsTab)statisticsTab.style.display=currentRole==="owner"?"":"none";
   const financeTab=document.getElementById("financeTabButton");
   if(financeTab)financeTab.style.display=currentRole==="owner"?"":"none";
+  const promoTab=document.getElementById("promoTabButton");
+  if(promoTab)promoTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
