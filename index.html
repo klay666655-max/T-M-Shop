@@ -1011,8 +1011,18 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
 
 applyLanguage();
 supabaseClient.auth.getSession().then(({data})=>{
-  const user=data.session?.user;
-  isAdminAuthed=!!user&&user.app_metadata?.role==="admin";
+  const user=data.session?.user||null;
+  currentUser=user;
+  currentRole=user?.app_metadata?.role||null;
+  isAdminAuthed=!!user&&["admin","owner"].includes(currentRole);
+  if(user?.email)document.getElementById("adminUserLabel").textContent=user.email;
+  if(user){
+    const name=user.user_metadata?.full_name||"";
+    const phone=user.user_metadata?.phone||"";
+    if(name&&!document.getElementById("inputName").value)document.getElementById("inputName").value=name;
+    if(phone&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=phone;
+  }
+  document.getElementById("accountButtonLabel").textContent=user?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");
   syncAdminAuthUI();
 });
 updateSeasonAnimation();
