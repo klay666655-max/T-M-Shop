@@ -71,6 +71,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     </div>
     <button type="button" class="btn-ghost" id="toggleFavorites">♡ <span id="favoritesLabel">Избранное</span> <b id="favoritesCount">0</b></button>
     <button type="button" class="btn-ghost" id="openOrders">📦 <span id="ordersButtonLabel">Мои заказы</span></button>
+    <button type="button" class="btn-ghost" id="openAccount">👤 <span id="accountButtonLabel">Войти</span></button>
     <button type="button" class="cart" id="openCart">🛒 <span id="cartLabel">Корзина</span> <b id="count">0</b></button>
   </div>
 </header>
@@ -160,6 +161,36 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
   </aside>
 </div>
 
+
+<!-- Кабинет покупателя -->
+<div class="overlay" id="accountOverlay">
+  <aside class="panel">
+    <div class="panelhead"><h2 style="margin:0" id="accountTitle">Кабинет покупателя</h2><button type="button" class="close" id="closeAccount">Закрыть ✕</button></div>
+    <div id="accountAuth">
+      <p class="muted" id="accountHelp">Войдите или создайте аккаунт по номеру телефона. Мы отправим SMS-код.</p>
+      <form class="checkout" id="customerAuthForm">
+        <label id="accountNameLabel">Имя</label><input id="accountName" autocomplete="name" maxlength="120" placeholder="Ваше имя">
+        <label id="accountPhoneLabel">Номер телефона</label><input required type="tel" id="accountPhone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+992 90 123 45 67">
+        <label id="accountOtpLabel" style="display:none">Код из SMS</label><input id="accountOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-значный код" style="display:none">
+        <button type="submit" id="accountSubmit" style="width:100%">Получить SMS-код</button>
+      </form>
+      <button type="button" class="btn-ghost" id="accountMode" style="width:100%">Создать аккаунт</button>
+      <button type="button" class="btn-ghost" id="accountResend" style="display:none;width:100%">Отправить код повторно</button>
+      <p class="auth-error" id="accountError" aria-live="polite"></p>
+    </div>
+    <div id="accountContent" style="display:none">
+      <div class="quick-summary"><b id="accountUserEmail"></b></div>
+      <label id="accountProfileNameLabel">Имя</label><input id="accountProfileName" maxlength="120" autocomplete="name">
+      <label id="accountProfilePhoneLabel">Телефон</label><input id="accountProfilePhone" type="tel" maxlength="40" autocomplete="tel" placeholder="+992 ..." readonly>
+      <button type="button" id="accountSaveProfile" style="width:100%">Сохранить профиль</button>
+      <p class="auth-error" id="accountProfileMessage" aria-live="polite"></p>
+      <h3 id="accountOrdersTitle">Мои заказы</h3>
+      <div id="accountOrdersList"></div>
+      <button type="button" class="btn-ghost" id="accountLogout" style="width:100%;margin-top:16px">Выйти</button>
+    </div>
+  </aside>
+</div>
+
 <!-- Скрытая панель администратора -->
 <div class="overlay" id="adminOverlay">
   <aside class="panel">
@@ -171,7 +202,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     <form class="login-form" id="adminLoginForm" style="margin-top:18px">
       <h3 id="loginTitle" style="margin:0 0 12px">Вход в панель</h3>
       <label id="labelLogin">Логин</label>
-      <input required type="email" name="login" id="loginInput" autocomplete="username" placeholder="klay666655@gmail.com">
+      <input required type="text" name="login" id="loginInput" autocomplete="username" placeholder="Email администратора или ник продавца">
       <label id="labelPassword">Пароль</label>
       <input required type="password" name="password" id="passwordInput" autocomplete="current-password" placeholder="•••••••••">
       <div class="auth-error" id="authError"></div>
@@ -513,6 +544,8 @@ function applyLanguage(){
   document.getElementById("productsTitle").textContent=d.productsTitle;
   document.getElementById("footerText").textContent=d.footer;
   document.getElementById("ordersButtonLabel").textContent=ct().orders;
+  document.getElementById("accountButtonLabel").textContent=currentUser?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");
+  applyAccountLanguage();
   document.getElementById("cartTitle").textContent=d.cartTitle;
   document.getElementById("closeCart").textContent=d.close;
   document.getElementById("checkoutTitle").textContent=d.checkoutTitle;
@@ -574,6 +607,22 @@ const customerText={
 };
 const ct=()=>customerText[lang]||customerText.ru;
 function statusLabel(status){return ct().statuses[status]||status;}
+
+let customerAuthMode="login";
+let customerOtpRequested=false;
+let customerOtpPhone="";
+function accountText(){return lang==="tj"?{login:"Ворид",register:"Сабти ном",name:"Ном",phone:"Рақами телефон",otp:"Рамзи SMS",close:"Пӯшидан ✕",help:"Бо рақами телефон ворид шавед ё ҳисоб созед. Мо рамзи SMS мефиристем.",orders:"Фармоишҳои ман",empty:"Ҳоло фармоише нест.",logout:"Баромадан",loading:"Бор шуда истодааст…",sent:"Рамзи тасдиқ ба телефони шумо фиристода шуд.",verify:"Тасдиқ ва ворид шудан",send:"Гирифтани рамзи SMS",resend:"Аз нав фиристодани рамз",profileName:"Ном",profilePhone:"Телефон",saveProfile:"Захира кардани маълумот",saved:"Маълумот нав карда шуд.",namePlaceholder:"Номи шумо",phonePlaceholder:"+992 90 123 45 67",otpPlaceholder:"Рамзи 6-рақама"}:{login:"Войти",register:"Создать аккаунт",name:"Имя",phone:"Номер телефона",otp:"Код из SMS",close:"Закрыть ✕",help:"Войдите или создайте аккаунт по номеру телефона. Мы отправим SMS-код.",orders:"Мои заказы",empty:"Пока заказов нет.",logout:"Выйти",loading:"Загрузка…",sent:"Код подтверждения отправлен на ваш телефон.",verify:"Подтвердить и войти",send:"Получить SMS-код",resend:"Отправить код повторно",profileName:"Имя",profilePhone:"Телефон",saveProfile:"Сохранить профиль",saved:"Профиль сохранён.",namePlaceholder:"Ваше имя",phonePlaceholder:"+992 90 123 45 67",otpPlaceholder:"6-значный код"};}
+function normalizeCustomerPhone(value){let phone=String(value||"").trim().replace(/[\\s()-]/g,"");if(/^\d{9}$/.test(phone))phone="+992"+phone;return phone;}
+function applyAccountLanguage(){const a=accountText();document.getElementById("accountTitle").textContent=lang==="tj"?"Ҳисоби харидор":"Кабинет покупателя";document.getElementById("closeAccount").textContent=a.close;document.getElementById("accountHelp").textContent=customerOtpRequested?a.sent:a.help;document.getElementById("accountNameLabel").textContent=a.name;document.getElementById("accountPhoneLabel").textContent=a.phone;document.getElementById("accountOtpLabel").textContent=a.otp;document.getElementById("accountOrdersTitle").textContent=a.orders;document.getElementById("accountProfileNameLabel").textContent=a.profileName;document.getElementById("accountProfilePhoneLabel").textContent=a.profilePhone;document.getElementById("accountSaveProfile").textContent=a.saveProfile;document.getElementById("accountLogout").textContent=a.logout;document.getElementById("accountPhone").placeholder=a.phonePlaceholder;document.getElementById("accountOtp").placeholder=a.otpPlaceholder;document.getElementById("accountProfilePhone").placeholder=a.phonePlaceholder;document.getElementById("accountMode").textContent=customerAuthMode==="login"?a.register:a.login;document.getElementById("accountSubmit").textContent=customerOtpRequested?a.verify:a.send;document.getElementById("accountResend").textContent=a.resend;document.getElementById("accountName").required=customerAuthMode==="register"&&!customerOtpRequested;document.getElementById("accountName").style.display=customerAuthMode==="register"&&!customerOtpRequested?"block":"none";document.getElementById("accountNameLabel").style.display=customerAuthMode==="register"&&!customerOtpRequested?"block":"none";document.getElementById("accountPhone").readOnly=customerOtpRequested;document.getElementById("accountOtp").required=customerOtpRequested;document.getElementById("accountOtp").style.display=customerOtpRequested?"block":"none";document.getElementById("accountOtpLabel").style.display=customerOtpRequested?"block":"none";document.getElementById("accountMode").style.display=customerOtpRequested?"none":"block";document.getElementById("accountResend").style.display=customerOtpRequested?"block":"none";document.getElementById("accountButtonLabel").textContent=currentUser?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");}
+function openCustomerAccount(){applyAccountLanguage();document.getElementById("accountAuth").style.display=currentUser?"none":"block";document.getElementById("accountContent").style.display=currentUser?"block":"none";document.getElementById("accountOverlay").style.display="flex";if(currentUser){document.getElementById("accountUserEmail").textContent=currentUser.phone||currentUser.email||"";document.getElementById("accountProfileName").value=currentUser.user_metadata?.full_name||"";document.getElementById("accountProfilePhone").value=currentUser.phone||currentUser.user_metadata?.phone||"";loadCustomerOrders();}}
+async function loadCustomerOrders(){const box=document.getElementById("accountOrdersList");box.textContent=accountText().loading;const {data,error}=await supabaseClient.from("orders").select("tracking_code,items,total,status,created_at").eq("customer_id",currentUser.id).order("created_at",{ascending:false}).limit(50);if(error){box.textContent=error.message;return;}if(!data?.length){box.textContent=accountText().empty;return;}box.innerHTML=data.map(o=>'<div class="quick-summary"><b>'+ct().orderCode+': '+escapeHtml(o.tracking_code)+'</b><p><b>'+ct().status+':</b> '+escapeHtml(statusLabel(o.status))+'</p><p class="muted">'+new Date(o.created_at).toLocaleString(t().locale)+'</p><b>'+ct().total+': '+money(o.total)+'</b></div>').join("");}
+async function requestCustomerOtp(){const err=document.getElementById("accountError"),a=accountText(),phone=normalizeCustomerPhone(document.getElementById("accountPhone").value),name=document.getElementById("accountName").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){err.textContent=lang==="tj"?"Рақамро бо рамзи кишвар ворид кунед, масалан +992901234567.":"Введите номер в международном формате, например +992901234567.";return;}if(customerAuthMode==="register"&&!name){err.textContent=lang==="tj"?"Номро ворид кунед.":"Введите имя.";return;}err.textContent=a.loading;const {error}=await supabaseClient.auth.signInWithOtp({phone,options:{shouldCreateUser:customerAuthMode==="register",data:{full_name:name}}});if(error){err.textContent=error.message;return;}customerOtpPhone=phone;customerOtpRequested=true;document.getElementById("accountPhone").value=phone;document.getElementById("accountOtp").value="";err.textContent=a.sent;applyAccountLanguage();document.getElementById("accountOtp").focus();}
+document.getElementById("customerAuthForm").onsubmit=async e=>{e.preventDefault();const err=document.getElementById("accountError"),a=accountText();if(!customerOtpRequested){await requestCustomerOtp();return;}const token=document.getElementById("accountOtp").value.trim();if(!/^\d{6}$/.test(token)){err.textContent=lang==="tj"?"Рамзи 6-рақамаро ворид кунед.":"Введите 6-значный код из SMS.";return;}err.textContent=a.loading;const {data,error}=await supabaseClient.auth.verifyOtp({phone:customerOtpPhone,token,type:"sms"});if(error){err.textContent=error.message;return;}currentUser=data.user;currentRole=data.user.app_metadata?.role||null;isAdminAuthed=["admin","owner"].includes(currentRole);customerOtpRequested=false;customerOtpPhone="";err.textContent="";document.getElementById("accountOtp").value="";openCustomerAccount();syncAdminAuthUI();const phone=currentUser.phone||"";if(phone&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=phone;const name=currentUser.user_metadata?.full_name||"";if(name&&!document.getElementById("inputName").value)document.getElementById("inputName").value=name;};
+document.getElementById("accountMode").onclick=()=>{customerAuthMode=customerAuthMode==="login"?"register":"login";customerOtpRequested=false;customerOtpPhone="";document.getElementById("accountError").textContent="";document.getElementById("accountOtp").value="";applyAccountLanguage();};
+document.getElementById("accountResend").onclick=async()=>{await requestCustomerOtp();};
+document.getElementById("accountSaveProfile").onclick=async()=>{const msg=document.getElementById("accountProfileMessage");msg.textContent=accountText().loading;const {data,error}=await supabaseClient.auth.updateUser({data:{full_name:document.getElementById("accountProfileName").value.trim()}});if(error){msg.textContent=error.message;return;}currentUser=data.user;msg.textContent=accountText().saved;};
+document.getElementById("accountLogout").onclick=async()=>{await supabaseClient.auth.signOut();currentUser=null;currentRole=null;isAdminAuthed=false;customerOtpRequested=false;customerOtpPhone="";openCustomerAccount();syncAdminAuthUI();};
+
 function openTracking(){document.getElementById("trackingTitle").textContent=ct().trackTitle;document.getElementById("trackingHelp").textContent=ct().trackHelp;document.getElementById("trackingPhoneLabel").textContent=ct().phone;document.getElementById("trackingCodeLabel").textContent=ct().code;document.getElementById("trackingSubmit").textContent=ct().show;trackingOverlay.style.display="flex";}
 function renderOrderResult(order){
   const result=document.getElementById("trackingResult");
@@ -601,7 +650,7 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
   const {error}=await supabaseClient.from("orders").insert({
     tracking_code:code,customer_name:String(name||"").trim(),customer_phone:String(phone||"").trim(),
-    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:"delivery"
+    delivery_address:String(address||"").trim(),items:orderItems,total:Number(total),delivery_method:"delivery",...(currentUser?{customer_id:currentUser.id}:{})
   });
   if(error){
     if(waWindow)waWindow.close();
@@ -764,10 +813,11 @@ document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
 document.getElementById("adminLoginForm").onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target);
-  const email=String(f.get("login")||"").trim();
+  const login=String(f.get("login")||"").trim();
   const password=String(f.get("password")||"");
   const errorBox=document.getElementById("authError");
   errorBox.textContent="Проверяем доступ…";
+  const email=login.includes("@")?login.toLowerCase():login.toLowerCase()+"@seller-login.smartmarket.invalid";
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error||!["admin","owner"].includes(data.user?.app_metadata?.role)){
     await supabaseClient.auth.signOut();
@@ -796,6 +846,8 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
     return;
   }
   currentUser=session?.user||null;currentRole=session?.user?.app_metadata?.role||null;
+  if(currentUser){const nm=currentUser.user_metadata?.full_name||"",ph=currentUser.phone||currentUser.user_metadata?.phone||"";if(nm&&!document.getElementById("inputName").value)document.getElementById("inputName").value=nm;if(ph&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=ph;}
+  if(document.getElementById("accountOverlay").style.display==="flex"){document.getElementById("accountAuth").style.display=currentUser?"none":"block";document.getElementById("accountContent").style.display=currentUser?"block":"none";document.getElementById("accountButtonLabel").textContent=currentUser?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");if(currentUser)loadCustomerOrders();}
   isAdminAuthed=!!currentUser&&["admin","owner"].includes(currentRole);
   if(session?.user?.email)document.getElementById("adminUserLabel").textContent=session.user.email;
   syncAdminAuthUI();
@@ -909,6 +961,9 @@ const openAdminPanel=()=>{if(!isAdminPage){location.href="admin.html";return;}sy
 document.getElementById("toggleFavorites").onclick=()=>{favoritesOnly=!favoritesOnly;if(favoritesOnly)category="all";updateFavoritesButton();renderProducts();document.getElementById("productsTitle").textContent=favoritesOnly?favoriteLabel():t().productsTitle;};
 document.getElementById("openCart").onclick=()=>{cartOverlay.style.display="flex";};
 document.getElementById("openOrders").onclick=openTracking;
+document.getElementById("openAccount").onclick=openCustomerAccount;
+document.getElementById("closeAccount").onclick=()=>document.getElementById("accountOverlay").style.display="none";
+document.getElementById("accountOverlay").onclick=e=>{if(e.target.id==="accountOverlay")e.currentTarget.style.display="none";};
 document.getElementById("closeTracking").onclick=()=>trackingOverlay.style.display="none";
 trackingOverlay.onclick=e=>{if(e.target===trackingOverlay)trackingOverlay.style.display="none";};
 document.getElementById("closeProductDetails").onclick=()=>productDetailsOverlay.style.display="none";
@@ -965,8 +1020,18 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
 
 applyLanguage();
 supabaseClient.auth.getSession().then(({data})=>{
-  const user=data.session?.user;
-  isAdminAuthed=!!user&&user.app_metadata?.role==="admin";
+  const user=data.session?.user||null;
+  currentUser=user;
+  currentRole=user?.app_metadata?.role||null;
+  isAdminAuthed=!!user&&["admin","owner"].includes(currentRole);
+  if(user?.email)document.getElementById("adminUserLabel").textContent=user.email;
+  if(user){
+    const name=user.user_metadata?.full_name||"";
+    const phone=user.phone||user.user_metadata?.phone||"";
+    if(name&&!document.getElementById("inputName").value)document.getElementById("inputName").value=name;
+    if(phone&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=phone;
+  }
+  document.getElementById("accountButtonLabel").textContent=user?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");
   syncAdminAuthUI();
 });
 updateSeasonAnimation();
