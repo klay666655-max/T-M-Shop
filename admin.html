@@ -164,6 +164,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
         <button type="button" class="admin-tab" data-admin-tab="audit" id="auditTabButton" style="display:none">🧾 Журнал действий</button>
         <button type="button" class="admin-tab" data-admin-tab="notifications" id="notificationsTabButton" style="display:none">🔔 Уведомления <span id="ownerNotificationCount" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px">0</span></button>
+        <button type="button" class="admin-tab" data-admin-tab="statistics" id="statisticsTabButton" style="display:none">📊 Статистика</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -217,6 +218,20 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <h3 style="margin-top:20px">Уведомления владельца</h3>
         <p class="muted">Новые товары продавцов, отправка на проверку, изменение цен и новые заказы.</p>
         <div id="adminNotificationsList"><div class="muted">Загрузка уведомлений…</div></div>
+      </section>
+      <section class="admin-section" id="adminStatisticsTab">
+        <h3 style="margin-top:20px">Статистика магазина</h3>
+        <p class="muted">Выручка считается по доставленным заказам. Отменённые заказы не включаются в выручку.</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0">
+          <label for="statsPeriod" style="font-weight:700">Период:</label>
+          <select id="statsPeriod" style="padding:10px;border:1px solid var(--line);border-radius:9px">
+            <option value="7">Последние 7 дней</option>
+            <option value="30" selected>Последние 30 дней</option>
+            <option value="all">За всё время</option>
+          </select>
+          <button type="button" class="btn-ghost" id="refreshStatistics" style="padding:9px 12px">Обновить</button>
+        </div>
+        <div id="adminStatisticsContent"><div class="muted">Загрузка статистики…</div></div>
       </section>
     </div>
   </aside>
@@ -495,6 +510,95 @@ function subscribeOwnerNotifications(){
     .subscribe();
 }
 
+async function renderOwnerStatistics(){
+  if(!isAdminAuthed||currentRole!=="owner")return;
+  const box=document.getElementById("adminStatisticsContent");
+  if(!box)return;
+  box.innerHTML='<div class="muted">Загружаем статистику…</div>';
+  const period=document.getElementById("statsPeriod")?.value||"30";
+  const cutoff=period==="all"?null:Date.now()-Number(period)*86400000;
+  async function loadAll(table,columns){
+    const all=[];let from=0;
+    while(true){
+      const {data,error}=await supabaseClient.from(table).select(columns).order("created_at",{ascending:false}).range(from,from+999);
+      if(error)throw error;
+      all.push(...(data||[]));
+      if(!data||data.length<1000)break;
+      from+=1000;
+      if(from>=100000)break;
+    }
+    return all;
+  }
+  try{
+    const [allOrders,products]=await Promise.all([
+      loadAll("orders","id,created_at,status,total,items"),
+      loadAll("products","id,owner_id,name_ru,name_tj,price,approval_status,created_at")
+    ]);
+    const orders=allOrders.filter(o=>!cutoff||new Date(o.created_at).getTime()>=cutoff);
+    const completed=orders.filter(o=>o.status==="delivered");
+    const cancelled=orders.filter(o=>o.status==="cancelled");
+    const active=orders.filter(o=>!["cancelled","delivered"].includes(o.status));
+    const sum=arr=>arr.reduce((s,o)=>s+Number(o.total||0),0);
+    const revenue=sum(completed);
+    const avg=completed.length?revenue/completed.length:0;
+    const productMap=new Map(products.map(p=>[String(p.id),p]));
+    const top=new Map(),sellerMap=new Map();
+    for(const order of completed){
+      for(const item of (Array.isArray(order.items)?order.items:[])){
+        const pid=String(item.product_id||"");
+        const qty=Number(item.quantity||1);
+        const amount=Number(item.line_total??(Number(item.unit_price||0)*qty));
+        const product=productMap.get(pid);
+        const productKey=pid||String(item.name||"Неизвестный товар");
+        const entry=top.get(productKey)||{name:item.name||product?.name_ru||"Товар",quantity:0,revenue:0};
+        entry.quantity+=qty;entry.revenue+=amount;top.set(productKey,entry);
+        if(product?.owner_id){
+          const sid=String(product.owner_id);
+          const seller=sellerMap.get(sid)||{id:sid,products:0,quantity:0,revenue:0,orders:new Set()};
+          seller.quantity+=qty;seller.revenue+=amount;seller.orders.add(order.id);sellerMap.set(sid,seller);
+        }
+      }
+    }
+    for(const p of products){if(p.owner_id){const s=sellerMap.get(String(p.owner_id))||{id:String(p.owner_id),products:0,quantity:0,revenue:0,orders:new Set()};s.products++;sellerMap.set(String(p.owner_id),s);}}
+    let sellerNames={};
+    try{
+      const {data:{session}}=await supabaseClient.auth.getSession();
+      if(session?.access_token){
+        const response=await fetch("https://emaiqkavwscjmqqxkuki.supabase.co/functions/v1/manage-sellers",{
+          method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":"sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM"},
+          body:JSON.stringify({action:"list"})
+        });
+        if(response.ok){const result=await response.json();for(const u of (result.users||[]))sellerNames[String(u.id)]=u.display_name||u.username||"Продавец";}
+      }
+    }catch(e){console.warn("Не удалось загрузить имена продавцов",e);}
+    const topRows=[...top.values()].sort((a,b)=>b.quantity-a.quantity).slice(0,7);
+    const sellers=[...sellerMap.values()].sort((a,b)=>b.revenue-a.revenue);
+    const statusLabels={new:"Новые",accepted:"Приняты",preparing:"Готовятся",shipped:"Отправлены",delivered:"Доставлены",cancelled:"Отменены"};
+    const statusRows=Object.entries(statusLabels).map(([key,label])=>({label,count:orders.filter(o=>o.status===key).length})).filter(x=>x.count);
+    const card=(label,value,sub)=>'<div class="quick-summary" style="margin:0;min-width:135px;flex:1"><div class="muted">'+label+'</div><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><div class="muted">'+sub+'</div></div>';
+    box.innerHTML=
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0">'+
+      card("Выручка",money(revenue),"Доставленные заказы")+
+      card("Всего заказов",String(orders.length),"За выбранный период")+
+      card("Средний чек",money(avg),"По доставленным заказам")+
+      card("Ожидают выполнения",String(active.length),money(sum(active)))+
+      card("Отменено",String(cancelled.length),money(sum(cancelled)))+
+      '</div>'+
+      '<div class="quick-summary"><h4 style="margin:0 0 10px">Статусы заказов</h4>'+
+      (statusRows.length?statusRows.map(x=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+x.label+'</span><b>'+x.count+'</b></div>').join(""):'<div class="muted">Нет заказов за этот период.</div>')+
+      '</div>'+
+      '<div class="quick-summary"><h4 style="margin:0 0 10px">Популярные товары</h4>'+
+      (topRows.length?topRows.map((x,i)=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span>'+(i+1)+'. '+escapeHtml(x.name)+' <span class="muted">× '+x.quantity+'</span></span><b>'+money(x.revenue)+'</b></div>').join(""):'<div class="muted">Пока нет доставленных продаж.</div>')+
+      '</div>'+
+      '<div class="quick-summary"><h4 style="margin:0 0 10px">Продажи продавцов</h4>'+
+      (sellers.length?sellers.map(s=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+escapeHtml(sellerNames[s.id]||("Продавец "+s.id.slice(0,8)))+'</b><div class="muted">'+s.products+' товаров · '+s.quantity+' шт. · '+s.orders.size+' заказов</div><b>'+money(s.revenue)+'</b></div>').join(""):'<div class="muted">Нет продаж продавцов за этот период.</div>')+
+      '</div>'+
+      '<div class="muted" style="margin:10px 2px">Данные обновлены: '+new Date().toLocaleString("ru-RU")+'. Учитываются доставленные заказы; товары продавцов определяются по составу заказа и владельцу товара.</div>';
+  }catch(error){
+    box.textContent="Не удалось загрузить статистику: "+(error.message||error);
+  }
+}
+
 async function renderAdminOrders(){
   if(!isAdminAuthed)return;
   const box=document.getElementById("adminOrdersList");if(!box)return;
@@ -517,10 +621,15 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
   document.getElementById("adminAuditTab").classList.toggle("active",btn.dataset.adminTab==="audit");
   document.getElementById("adminNotificationsTab").classList.toggle("active",btn.dataset.adminTab==="notifications");
+  document.getElementById("adminStatisticsTab").classList.toggle("active",btn.dataset.adminTab==="statistics");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
   if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
+  if(btn.dataset.adminTab==="statistics"&&currentRole==="owner")renderOwnerStatistics();
 }));
+document.getElementById("statsPeriod")?.addEventListener("change",renderOwnerStatistics);
+document.getElementById("refreshStatistics")?.addEventListener("click",renderOwnerStatistics);
+
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
@@ -530,6 +639,8 @@ function syncAdminAuthUI(){
   if(auditTab)auditTab.style.display=currentRole==="owner"?"":"none";
   const notificationsTab=document.getElementById("notificationsTabButton");
   if(notificationsTab)notificationsTab.style.display=currentRole==="owner"?"":"none";
+  const statisticsTab=document.getElementById("statisticsTabButton");
+  if(statisticsTab)statisticsTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
