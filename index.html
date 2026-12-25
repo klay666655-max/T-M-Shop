@@ -108,7 +108,11 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="phone" id="inputPhone" type="tel" placeholder="+992 ...">
       <label id="labelAddress">Адрес доставки в Душанбе</label>
       <input required name="address" id="inputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
-
+      <label for="deliveryMethod">Получение / Тарзи гирифтани фармоиш</label>
+      <select required name="delivery_method" id="deliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
+      <label for="paymentMethod">Оплата / Тарзи пардохт</label>
+      <select required name="payment_method" id="paymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
+      <p class="muted">При оплате переводом отправьте подтверждение в WhatsApp. Оплата будет отмечена после проверки.</p>
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
       <p class="muted" id="checkoutHint">После нажатия кнопки откроется WhatsApp с готовым сообщением. Проверьте заказ и нажмите «Отправить».</p>
     </form>
@@ -130,7 +134,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <input required name="phone" id="quickInputPhone" type="tel" placeholder="+992 ...">
       <label id="quickLabelAddress">Адрес доставки в Душанбе</label>
       <input required name="address" id="quickInputAddress" minlength="5" maxlength="300" placeholder="Район, улица, дом, ориентир">
-
+      <label for="quickDeliveryMethod">Получение / Тарзи гирифтани фармоиш</label>
+      <select required name="delivery_method" id="quickDeliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
+      <label for="quickPaymentMethod">Оплата / Тарзи пардохт</label>
+      <select required name="payment_method" id="quickPaymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
       <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
     </form>
   </aside>
