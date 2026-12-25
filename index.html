@@ -246,22 +246,6 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <a id="sellerManagementLink" href="/seller-management.html" style="display:none;text-decoration:none;background:#eaf0ff;color:#2457e6;padding:8px 12px;border-radius:9px;font-weight:700">Управление продавцами</a>
       </div>
 
-      <div id="sellerContactActions" style="display:none;margin:12px 0"><button type="button" id="sellerContactToggle" style="display:block;width:100%;background:#eaf0ff;color:#2457e6;padding:12px 14px;border-radius:10px;font-weight:750;border:1px solid #b9caff;text-align:left">☎️ Контакты продавца</button></div>
-      <section id="sellerContactPanel" class="quick-summary" style="display:none;margin:14px 0">
-        <h3 style="margin:0 0 8px">Контакты продавца</h3>
-        <p class="muted">Укажите контакты, по которым покупатели смогут связаться с вами.</p>
-        <form id="sellerContactForm" class="admin-form">
-          <label for="sellerContactPhone">Контактный номер телефона</label>
-          <input id="sellerContactPhone" type="tel" maxlength="30" placeholder="+992 ...">
-          <label for="sellerContactWhatsApp">WhatsApp (номер с кодом страны)</label>
-          <input id="sellerContactWhatsApp" type="tel" maxlength="30" placeholder="992XXXXXXXXX">
-          <label for="sellerContactTelegram">Telegram (имя пользователя или ссылка)</label>
-          <input id="sellerContactTelegram" type="text" maxlength="100" placeholder="@username или https://t.me/username">
-          <button type="submit" style="width:100%">Сохранить контакты</button>
-          <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
-        </form>
-      </section>
-
       <nav class="admin-tabs" aria-label="Разделы администратора">
         <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
@@ -573,44 +557,9 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
 }));
-async function loadSellerContacts(){
-  const panel=document.getElementById("sellerContactPanel");
-  if(!panel||currentRole!=="admin"||!currentUser)return;
-  const meta=currentUser.user_metadata||{};
-  document.getElementById("sellerContactPhone").value=meta.seller_contact_phone||"";
-  document.getElementById("sellerContactWhatsApp").value=meta.seller_whatsapp||"";
-  document.getElementById("sellerContactTelegram").value=meta.seller_telegram||"";
-}
-document.getElementById("sellerContactForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  if(currentRole!=="admin"||!currentUser)return;
-  const msg=document.getElementById("sellerContactMessage");
-  const phone=document.getElementById("sellerContactPhone").value.trim();
-  const whatsapp=document.getElementById("sellerContactWhatsApp").value.trim();
-  const telegram=document.getElementById("sellerContactTelegram").value.trim();
-  if(telegram&&!/^@?[A-Za-z0-9_]{5,32}$/.test(telegram)&&!/^https:\/\/t\\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(telegram)){
-    msg.textContent="Укажите Telegram как @username или ссылку https://t.me/username.";
-    return;
-  }
-  msg.textContent="Сохраняем…";
-  const {data,error}=await supabaseClient.auth.updateUser({data:{seller_contact_phone:phone,seller_whatsapp:whatsapp,seller_telegram:telegram}});
-  if(error){msg.textContent="Не удалось сохранить: "+error.message;return;}
-  currentUser=data.user||currentUser;
-  msg.textContent="Контакты продавца сохранены.";
-});
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
-  const contactActions=document.getElementById("sellerContactActions");
-  const contactPanel=document.getElementById("sellerContactPanel");
-  const contactToggle=document.getElementById("sellerContactToggle");
-  if(contactActions)contactActions.style.display=currentRole==="admin"&&isAdminAuthed?"block":"none";
-  if(contactPanel)contactPanel.style.display="none";
-  if(contactToggle)contactToggle.onclick=async()=>{
-    const opening=contactPanel.style.display==="none";
-    if(opening){await loadSellerContacts();contactPanel.style.display="block";contactToggle.textContent="✕ Скрыть контакты продавца";contactPanel.scrollIntoView({behavior:"smooth",block:"start"});}
-    else{contactPanel.style.display="none";contactToggle.textContent="☎️ Контакты продавца";}
-  };
   const ordersTab=document.querySelector('[data-admin-tab="orders"]');
   if(ordersTab)ordersTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
