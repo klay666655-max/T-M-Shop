@@ -167,6 +167,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab" data-admin-tab="statistics" id="statisticsTabButton" style="display:none">📊 Статистика</button>
         <button type="button" class="admin-tab" data-admin-tab="finance" id="financeTabButton" style="display:none">💰 Финансы</button>
         <button type="button" class="admin-tab" data-admin-tab="promos" id="promoTabButton" style="display:none">🎟️ Промокоды</button>
+        <button type="button" class="admin-tab" data-admin-tab="imports" id="importTabButton" style="display:none">📥 Импорт товаров</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -281,6 +282,18 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         </form>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 8px"><h4 style="margin:0">Все промокоды</h4><button type="button" class="btn-ghost" id="refreshPromoCodes">Обновить</button></div>
         <div id="adminPromoCodesList"><div class="muted">Загрузка промокодов…</div></div>
+      </section>
+      <section class="admin-section" id="adminImportsTab">
+        <h3 style="margin-top:20px">Импорт товаров по ссылкам</h3>
+        <p class="muted">Вставьте до 20 ссылок Pinduoduo или Taobao — по одной на строку. Система попробует получить название, описание и фотографию. Перед публикацией обязательно укажите цену в сомони и проверьте данные.</p>
+        <form id="importLinksForm" class="admin-form" style="margin-top:14px">
+          <label for="importLinks">Ссылки на товары</label>
+          <textarea id="importLinks" rows="5" required placeholder="https://..."></textarea>
+          <button type="submit" style="width:100%">Загрузить ссылки</button>
+          <p id="importLinksMessage" class="auth-error" aria-live="polite"></p>
+        </form>
+        <h4>Черновики импорта</h4>
+        <div id="adminImportDraftsList"><div class="muted">Загрузка черновиков…</div></div>
       </section>
     </div>
   </aside>
@@ -746,10 +759,12 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminStatisticsTab").classList.toggle("active",btn.dataset.adminTab==="statistics");
   document.getElementById("adminFinanceTab").classList.toggle("active",btn.dataset.adminTab==="finance");
   document.getElementById("adminPromosTab").classList.toggle("active",btn.dataset.adminTab==="promos");
+  document.getElementById("adminImportsTab").classList.toggle("active",btn.dataset.adminTab==="imports");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
   if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
   if(btn.dataset.adminTab==="promos"&&currentRole==="owner")renderPromoCodes();
+  if(btn.dataset.adminTab==="imports"&&currentRole==="owner")renderImportDrafts();
   if(btn.dataset.adminTab==="statistics"&&currentRole==="owner")renderOwnerStatistics();
   if(btn.dataset.adminTab==="finance"&&currentRole==="owner")renderOwnerFinance();
 }));
@@ -777,6 +792,37 @@ document.getElementById("financeEntryForm")?.addEventListener("submit",async e=>
   form.reset();
   await renderOwnerFinance();
 });
+
+async function renderImportDrafts(){
+  const box=document.getElementById("adminImportDraftsList");
+  if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
+  box.textContent="Загрузка…";
+  const {data,error}=await supabaseClient.from("import_drafts").select("*").order("created_at",{ascending:false}).limit(100);
+  if(error){box.textContent="Не удалось загрузить черновики: "+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="muted">Черновиков пока нет.</div>';return;}
+  box.innerHTML=data.map(d=>'<article class="quick-summary" style="margin:10px 0"><div style="display:flex;gap:12px;align-items:flex-start">'+(d.image_url?'<img src="'+escapeHtml(d.image_url)+'" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:9px;background:#f3f5f8">':'')+'<div style="flex:1;min-width:0"><b>'+escapeHtml(d.name_ru||d.source_name||"Товар без названия")+'</b><div class="muted">'+escapeHtml(d.source_url||"")+'</div><div class="muted">Источник: '+(d.source_price?escapeHtml(String(d.source_price)):"цена не распознана")+'</div></div></div><label>Название</label><input data-import-name="'+d.id+'" value="'+escapeHtml(d.name_ru||"")+'" maxlength="240"><label>Цена продажи (сомони)</label><input data-import-price="'+d.id+'" type="number" min="0.01" step="0.01" value="'+(d.sale_price||"")+'" placeholder="Укажите цену в сомони"><label>Категория</label><select data-import-category="'+d.id+'">'+[["electronics","Электроника"],["accessories","Аксессуары"],["home","Дом"],["clothes","Одежда"],["beauty","Красота"],["kids","Дети и малыши"]].map(([v,l])=>'<option value="'+v+'" '+(d.category===v?"selected":"")+'>'+l+'</option>').join("")+'</select><label>Описание</label><textarea data-import-description="'+d.id+'" rows="2">'+escapeHtml(d.description_ru||"")+'</textarea><div class="admin-actions"><button type="button" data-import-save="'+d.id+'" class="btn-ghost">Сохранить</button>'+(d.status==="published"?' <span class="muted">Опубликован</span>':'<button type="button" data-import-publish="'+d.id+'">Опубликовать</button>')+'</div></article>').join("");
+  box.querySelectorAll("[data-import-save]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.importSave;const payload={name_ru:box.querySelector('[data-import-name="'+id+'"]').value.trim(),sale_price:Number(box.querySelector('[data-import-price="'+id+'"]').value)||null,category:box.querySelector('[data-import-category="'+id+'"]').value,description_ru:box.querySelector('[data-import-description="'+id+'"]').value};const {error}=await supabaseClient.from("import_drafts").update(payload).eq("id",id);if(error){alert("Не удалось сохранить: "+error.message);return;}btn.textContent="Сохранено ✓";});
+  box.querySelectorAll("[data-import-publish]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.importPublish;const {data:d,error}=await supabaseClient.from("import_drafts").select("*").eq("id",id).single();if(error||!d){alert("Не удалось загрузить черновик.");return;}const price=Number(d.sale_price);if(!d.name_ru?.trim()||!Number.isFinite(price)||price<=0){alert("Укажите название и цену продажи в сомони.");return;}const {data:product,error:productError}=await supabaseClient.from("products").insert({name_ru:d.name_ru.trim(),description_ru:d.description_ru||"",category:d.category||"accessories",price,emoji:"📦",image_url:d.image_url||null,owner_id:currentUser.id,approval_status:"approved"}).select("id").single();if(productError){alert("Не удалось опубликовать товар: "+productError.message);return;}const {error:updateError}=await supabaseClient.from("import_drafts").update({status:"published",published_product_id:product.id,sale_price:price}).eq("id",id);if(updateError){alert("Товар добавлен, но статус черновика не обновлён: "+updateError.message);return;}renderImportDrafts();});
+}
+document.getElementById("importLinksForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(currentRole!=="owner"){alert("Только владелец может импортировать товары.");return;}
+  const msg=document.getElementById("importLinksMessage");
+  const urls=[...new Set(document.getElementById("importLinks").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+  if(!urls.length||urls.length>20){msg.textContent="Укажите от 1 до 20 ссылок.";return;}
+  msg.textContent="Обрабатываю "+urls.length+" ссылок…";
+  let ok=0,failed=0;
+  for(let i=0;i<urls.length;i++){
+    msg.textContent="Обработка "+(i+1)+" из "+urls.length+"…";
+    const {data,error}=await supabaseClient.functions.invoke("pinduoduo-import",{body:{url:urls[i]}});
+    if(error||!data?.ok){failed++;continue;}
+    const {error:saveError}=await supabaseClient.from("import_drafts").insert({source_url:urls[i],source_name:data.title||"Импортированный товар",name_ru:data.title||"",description_ru:data.description||"",image_url:data.image||null,source_price:data.sourcePrice||null,category:"accessories",status:"draft"});
+    if(saveError)failed++;else ok++;
+  }
+  msg.textContent="Готово: черновиков создано "+ok+", ошибок "+failed+". Проверьте название, фото и цену перед публикацией.";
+  document.getElementById("importLinks").value="";
+  renderImportDrafts();
+};
 
 async function renderPromoCodes(){
   const box=document.getElementById("adminPromoCodesList");
@@ -826,6 +872,8 @@ function syncAdminAuthUI(){
   if(financeTab)financeTab.style.display=currentRole==="owner"?"":"none";
   const promoTab=document.getElementById("promoTabButton");
   if(promoTab)promoTab.style.display=currentRole==="owner"?"":"none";
+  const importTab=document.getElementById("importTabButton");
+  if(importTab)importTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
