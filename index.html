@@ -202,7 +202,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
     <form class="login-form" id="adminLoginForm" style="margin-top:18px">
       <h3 id="loginTitle" style="margin:0 0 12px">Вход в панель</h3>
       <label id="labelLogin">Логин</label>
-      <input required type="email" name="login" id="loginInput" autocomplete="username" placeholder="klay666655@gmail.com">
+      <input required type="text" name="login" id="loginInput" autocomplete="username" placeholder="Email администратора или ник продавца">
       <label id="labelPassword">Пароль</label>
       <input required type="password" name="password" id="passwordInput" autocomplete="current-password" placeholder="•••••••••">
       <div class="auth-error" id="authError"></div>
@@ -813,10 +813,11 @@ document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
 document.getElementById("adminLoginForm").onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target);
-  const email=String(f.get("login")||"").trim();
+  const login=String(f.get("login")||"").trim();
   const password=String(f.get("password")||"");
   const errorBox=document.getElementById("authError");
   errorBox.textContent="Проверяем доступ…";
+  const email=login.includes("@")?login.toLowerCase():login.toLowerCase()+"@seller-login.smartmarket.invalid";
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error||!["admin","owner"].includes(data.user?.app_metadata?.role)){
     await supabaseClient.auth.signOut();
