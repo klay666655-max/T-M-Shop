@@ -672,9 +672,9 @@ function renderOrderResult(order){
 async function lookupCustomerOrder(code,phone){
   const result=document.getElementById("trackingResult");
   result.innerHTML='<div class="muted">…</div>';
-  const {data,error}=await supabaseClient.rpc("lookup_customer_order",{p_tracking_code:String(code||"").trim().toLowerCase(),p_phone:String(phone||"").trim()});
+  const {data,error}=await supabaseClient.functions.invoke("lookup-order",{body:{tracking_code:String(code||"").trim().toLowerCase(),phone:String(phone||"").trim()}});
   if(error){result.textContent=error.message;return null;}
-  const order=Array.isArray(data)?data[0]:data;
+  const order=data?.order||null;
   if(!order){result.textContent=ct().notFound;return null;}
   renderOrderResult(order);
   return order;
