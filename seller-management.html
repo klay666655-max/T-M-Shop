@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMART MARKET — управление продавцами</title>
+<style>
+body{margin:0;padding:20px;background:#f5f7fb;color:#172033;font:15px/1.5 system-ui}main{max-width:760px;margin:20px auto;background:#fff;padding:22px;border-radius:16px}input,button{box-sizing:border-box;width:100%;padding:12px;margin:6px 0 12px;border:1px solid #dce1eb;border-radius:10px;font:inherit}button{background:#2457e6;color:white;border:0;font-weight:700;cursor:pointer}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e7eaf1;padding:12px 0}.row button{width:auto;margin:0;background:#eef1f7;color:#344054}.muted{color:#697386;font-size:13px}.msg{color:#b42318;min-height:20px}.ok{color:#067647}
+</style></head><body><main>
+<h2>SMART MARKET — управление продавцами</h2><p class="muted">Только владелец может добавлять продавцов и одобрять товары.</p>
+<div id="authState">Проверяем доступ…</div>
+<section id="ownerPanel" hidden>
+<h3>Добавить продавца</h3>
+<form id="createForm"><label>Email</label><input id="email" type="email" required><label>Временный пароль (минимум 8 символов)</label><input id="password" type="password" minlength="8" required><button>Добавить продавца</button></form>
+<div id="message" class="msg"></div>
+<h3>Учётные записи продавцов</h3><div id="users">Загрузка…</div>
+<h3>Товары на одобрение</h3><div id="pending">Загрузка…</div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const sb=window.supabase.createClient("https://emaiqkavwscjmqqxkuki.supabase.co","sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(action,extra={}){const {data:{session}}=await sb.auth.getSession();const r=await fetch("https://emaiqkavwscjmqqxkuki.supabase.co/functions/v1/manage-sellers",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":"sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM"},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Ошибка");return d;}
+async function refresh(){const users=await api("list");document.getElementById("users").innerHTML=users.users.length?users.users.map(u=>'<div class="row"><div><b>'+esc(u.email)+'</b><div class="muted">'+(u.banned?"Заблокирован":"Активен")+'</div></div><button data-user="'+esc(u.id)+'" data-ban="'+u.banned+'">'+(u.banned?"Разблокировать":"Заблокировать")+'</button></div>').join(""):"<p class=muted>Продавцов пока нет.</p>";
+document.querySelectorAll("[data-user]").forEach(b=>b.onclick=async()=>{try{await api("ban",{user_id:b.dataset.user,banned:b.dataset.ban!=="true"});await refresh();}catch(e){document.getElementById("message").textContent=e.message;}});
+const {data,error}=await sb.from("products").select("id,name_ru,name_tj,price,category,created_at").eq("approval_status","pending").order("created_at",{ascending:false});if(error)throw error;
+document.getElementById("pending").innerHTML=data.length?data.map(p=>'<div class="row"><div><b>'+esc(p.name_ru||p.name_tj)+'</b><div class="muted">'+esc(p.category)+' · '+esc(p.price)+' сомони</div></div><button data-approve="'+esc(p.id)+'">Одобрить</button></div>').join(""):"<p class=muted>Нет товаров, ожидающих одобрения.</p>";
+document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{const {error}=await sb.from("products").update({approval_status:"approved"}).eq("id",b.dataset.approve);if(error){document.getElementById("message").textContent=error.message;return;}await refresh();});
+}
+(async()=>{const {data:{user}}=await sb.auth.getUser();if(!user||user.app_metadata?.role!=="owner"){document.getElementById("authState").textContent="Доступ только владельцу. Войдите в админ-панель SMART MARKET и откройте эту страницу снова.";return;}document.getElementById("authState").textContent="Вы вошли как владелец.";document.getElementById("ownerPanel").hidden=false;try{await refresh();}catch(e){document.getElementById("message").textContent=e.message;}})();
+document.getElementById("createForm").onsubmit=async e=>{e.preventDefault();const m=document.getElementById("message");m.textContent="Создаём…";try{await api("create",{email:document.getElementById("email").value,password:document.getElementById("password").value});e.target.reset();m.className="msg ok";m.textContent="Продавец добавлен.";await refresh();}catch(err){m.className="msg";m.textContent=err.message;}};
+</script></body></html>
