@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authHeader = req.headers.get("Authorization") || "";
-  const token = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() || "";
+  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || "";
   if (!url || !serviceKey || !token) return reply({ error: "Unauthorized" }, 401);
 
   const admin = createClient(url, serviceKey, {
