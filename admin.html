@@ -169,6 +169,7 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <button type="button" class="admin-tab" data-admin-tab="promos" id="promoTabButton" style="display:none">🎟️ Промокоды</button>
         <button type="button" class="admin-tab" data-admin-tab="imports" id="importTabButton" style="display:none">📥 Импорт товаров</button>
         <button type="button" class="admin-tab" data-admin-tab="banners" id="bannerTabButton" style="display:none">🖼️ Баннеры</button>
+        <button type="button" class="admin-tab" data-admin-tab="customer-access" id="customerAccessTabButton" style="display:none">👥 Покупатели</button>
       </nav>
       <section class="admin-section active" id="adminProductsTab">
       <form class="admin-form" id="addProductForm" style="margin-top:16px">
@@ -312,6 +313,16 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         </form>
         <h4>Текущие баннеры</h4>
         <div id="adminBannersList"><div class="muted">Загрузка баннеров…</div></div>
+      </section>
+      <section class="admin-section" id="adminCustomerAccessTab">
+        <h3 style="margin-top:20px">Доступ покупателей</h3>
+        <p class="muted">Если покупатель забыл пароль, владелец может задать временный пароль и передать его покупателю напрямую. SMS и email для этого не используются.</p>
+        <form id="customerPasswordResetForm" class="admin-form" style="margin-top:14px">
+          <label for="resetCustomerUsername">Логин покупателя</label><input id="resetCustomerUsername" required maxlength="30" placeholder="Логин покупателя">
+          <label for="resetCustomerPassword">Новый временный пароль</label><input id="resetCustomerPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+          <button type="submit" style="width:100%">Сбросить пароль</button>
+          <p id="customerPasswordResetMessage" class="auth-error" aria-live="polite"></p>
+        </form>
       </section>
     </div>
   </aside>
@@ -779,6 +790,7 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminPromosTab").classList.toggle("active",btn.dataset.adminTab==="promos");
   document.getElementById("adminImportsTab").classList.toggle("active",btn.dataset.adminTab==="imports");
   document.getElementById("adminBannersTab").classList.toggle("active",btn.dataset.adminTab==="banners");
+  document.getElementById("adminCustomerAccessTab").classList.toggle("active",btn.dataset.adminTab==="customer-access");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
   if(btn.dataset.adminTab==="audit"&&currentRole==="owner")renderAuditLog();
   if(btn.dataset.adminTab==="notifications"&&currentRole==="owner")renderOwnerNotifications();
@@ -813,6 +825,18 @@ document.getElementById("financeEntryForm")?.addEventListener("submit",async e=>
   await renderOwnerFinance();
 });
 
+document.getElementById("customerPasswordResetForm").onsubmit=async e=>{
+ e.preventDefault();if(currentRole!=="owner"){alert("Только владелец может сбрасывать пароли покупателей.");return;}
+ const msg=document.getElementById("customerPasswordResetMessage");
+ const username=document.getElementById("resetCustomerUsername").value.trim().toLowerCase();
+ const password=document.getElementById("resetCustomerPassword").value;
+ if(!/^[a-z0-9._-]{3,30}$/.test(username)||password.length<8||password.length>72){msg.textContent="Проверьте логин и пароль (не менее 8 символов).";return;}
+ msg.textContent="Обновление пароля…";
+ const {data,error}=await supabaseClient.functions.invoke("customer-auth",{body:{action:"owner_reset",username,password}});
+ if(error){msg.textContent=error.message;return;}
+ msg.textContent=data?.success?"Пароль покупателя обновлён. Передайте ему временный пароль.":(data?.error||"Не удалось изменить пароль.");
+ if(data?.success)document.getElementById("resetCustomerPassword").value="";
+};
 async function renderStoreBanners(){
  const box=document.getElementById("adminBannersList");
  if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
@@ -917,6 +941,8 @@ function syncAdminAuthUI(){
   if(importTab)importTab.style.display=currentRole==="owner"?"":"none";
   const bannerTab=document.getElementById("bannerTabButton");
   if(bannerTab)bannerTab.style.display=currentRole==="owner"?"":"none";
+  const customerAccessTab=document.getElementById("customerAccessTabButton");
+  if(customerAccessTab)customerAccessTab.style.display=currentRole==="owner"?"":"none";
   const sellerLink=document.getElementById("sellerManagementLink");
   if(sellerLink)sellerLink.style.display=currentRole==="owner"?"inline-flex":"none";
   if(isAdminAuthed){
