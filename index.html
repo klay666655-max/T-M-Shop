@@ -845,7 +845,7 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
     return;
   }
   currentUser=session?.user||null;currentRole=session?.user?.app_metadata?.role||null;
-  if(currentUser){const nm=currentUser.user_metadata?.full_name||"",ph=currentUser.user_metadata?.phone||"";if(nm&&!document.getElementById("inputName").value)document.getElementById("inputName").value=nm;if(ph&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=ph;}
+  if(currentUser){const nm=currentUser.user_metadata?.full_name||"",ph=currentUser.phone||currentUser.user_metadata?.phone||"";if(nm&&!document.getElementById("inputName").value)document.getElementById("inputName").value=nm;if(ph&&!document.getElementById("inputPhone").value)document.getElementById("inputPhone").value=ph;}
   if(document.getElementById("accountOverlay").style.display==="flex"){document.getElementById("accountAuth").style.display=currentUser?"none":"block";document.getElementById("accountContent").style.display=currentUser?"block":"none";document.getElementById("accountButtonLabel").textContent=currentUser?(lang==="tj"?"Ҳисоб":"Кабинет"):(lang==="tj"?"Ворид":"Войти");if(currentUser)loadCustomerOrders();}
   isAdminAuthed=!!currentUser&&["admin","owner"].includes(currentRole);
   if(session?.user?.email)document.getElementById("adminUserLabel").textContent=session.user.email;
