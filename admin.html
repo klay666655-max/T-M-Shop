@@ -214,6 +214,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <input id="sellerContactWhatsApp" type="tel" maxlength="30" placeholder="992XXXXXXXXX">
           <label for="sellerContactTelegram">Telegram (имя пользователя или ссылка)</label>
           <input id="sellerContactTelegram" type="text" maxlength="100" placeholder="@username или https://t.me/username">
+          <label for="sellerAlifNumber">Реквизиты Alif (номер карты/телефона)</label>
+          <input id="sellerAlifNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
+          <label for="sellerDcNumber">Реквизиты Душанбе Сити (номер карты/телефона)</label>
+          <input id="sellerDcNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
           <button type="submit" style="width:100%">Сохранить контакты</button>
           <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
         </form>
@@ -1229,7 +1233,7 @@ async function lookupCustomerOrder(code,phone){
 async function createOrderAndSend(name,phone,address,rows,total){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
-    return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
+    return {product_id:String(id),seller_id:product.owner_id||null,name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity,payment_requisites:["alif","dc"].includes(paymentMethod)?sellerPaymentNumber(product,paymentMethod):null};
   });
   const waWindow=window.open("about:blank","_blank");
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
@@ -1303,7 +1307,8 @@ function renderQuickSummary(){
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
-    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`;
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`+renderSellerPaymentInfo(x);
+  renderQuickSellerPaymentInfo();
 }
 
 function updateCart(){
@@ -1390,6 +1395,8 @@ function renderAdminList(){
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
   payMethod=b.dataset.pay;
 });
+document.getElementById("paymentMethod").addEventListener("change",()=>{const rows=Object.entries(cart).filter(([id,q])=>q>0&&getAllItems().some(x=>String(x.id)===String(id)));renderCartSellerPaymentInfo(rows,document.getElementById("paymentMethod").value);});
+document.getElementById("quickPaymentMethod").addEventListener("change",renderQuickSellerPaymentInfo);
 
 
 document.getElementById("adminLoginForm").onsubmit=async e=>{
