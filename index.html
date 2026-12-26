@@ -621,6 +621,21 @@ function updateSeasonAnimation(){
 }
 const money=n=>Number(n).toLocaleString(t().locale)+" "+t().currency;
 const pickName=x=>x.n[lang]||x.n.ru||x.n.tj;
+const tajikDescriptionTranslations=new Map();
+async function ensureTajikProductDescription(product){
+  if(lang!=="tj"||product.description?.tj||!product.description?.ru)return;
+  const key=String(product.id);if(tajikDescriptionTranslations.has(key))return tajikDescriptionTranslations.get(key);
+  const task=(async()=>{try{
+    const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ru&tl=tg&dt=t&q="+encodeURIComponent(product.description.ru);
+    const response=await fetch(url);if(!response.ok)throw new Error("Translation request failed");
+    const data=await response.json();const translated=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||"").join("").trim():"";
+    if(!translated)throw new Error("Empty translation");product.description=product.description||{};product.description.tj=translated;
+    document.querySelectorAll("[data-description-for]").forEach(node=>{if(node.dataset.descriptionFor===key)node.textContent=translated;});
+    const details=document.getElementById("productDetailsBody");if(details?.dataset.productDetailsId===key){const node=document.getElementById("productDetailsDescription");if(node)node.textContent=translated;}
+    return translated;
+  }catch(error){console.warn("Tajik product description translation failed:",error);document.querySelectorAll("[data-description-for]").forEach(node=>{if(node.dataset.descriptionFor===key)node.textContent="Тарҷума муваққатан дастрас нест.";});return "";}})();
+  tajikDescriptionTranslations.set(key,task);return task;
+}
 function sendToWA(msg){window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(msg),"_blank","noopener");}
 
 function getPayLabel(method=payMethod){
@@ -963,14 +978,16 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
 }
 function openProductDetails(id){
   const x=getAllItems().find(item=>String(item.id)===String(id));if(!x)return;
-  const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
+  const description=lang==="tj"?(x.description?.tj||(x.description?.ru?"Тавсиф тарҷума шуда истодааст…":ct().noDescription)):(x.description?.ru||ct().noDescription);
   document.getElementById("productDetailsTitle").textContent=pickName(x);
+  document.getElementById("productDetailsBody").dataset.productDetailsId=String(x.id);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
     '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p>'+renderSellerContactLinks(x)+renderSellerPaymentInfo(x)+'<div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
   const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
   document.getElementById("detailsAddCartBtn").onclick=()=>{const id=String(x.id);cart[id]=(cart[id]||0)+1;updateCart();document.getElementById("detailsAddCartBtn").textContent=lang==="tj"?"Илова шуд ✓":"Добавлено ✓";};
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
   productDetailsOverlay.style.display="flex";
+  if(lang==="tj"&&!x.description?.tj&&x.description?.ru)ensureTajikProductDescription(x);
 }
 
 function renderProducts(){
@@ -989,7 +1006,7 @@ function renderProducts(){
       <div class="pic">${x.image_url?`<img src="${escapeHtml(x.image_url)}" alt="${escapeHtml(pickName(x))}" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:12px" onerror="this.style.display='none';this.parentElement.textContent='📦'">`:escapeHtml(x.e||"📦")}</div>
       <h3>${escapeHtml(pickName(x))}</h3>
       <div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))}</div>
-      ${x.description?.[lang]||x.description?.ru?'<div class="muted product-description">'+escapeHtml(x.description?.[lang]||x.description?.ru)+'</div>':''}
+      ${(lang==="tj"?(x.description?.tj||x.description?.ru):x.description?.ru)?'<div class="muted product-description" data-description-for="'+escapeHtml(String(x.id))+'">'+escapeHtml(lang==="tj"?(x.description?.tj||(x.description?.ru?"Тавсиф тарҷума шуда истодааст…":"")):x.description?.ru)+'</div>':''}
       <div class="price">${money(x.p)}</div>
       <button type="button" class="btn-favorite ${favorites.includes(String(x.id))?"is-favorite":""}" data-favorite="${x.id}">${favorites.includes(String(x.id))?"♥":"♡"} ${lang==="tj"?"Дӯстдошта":"В избранное"}</button>
       <div class="actions">
@@ -999,6 +1016,7 @@ function renderProducts(){
       ${renderSellerContactLinks(x)}
       ${renderSellerPaymentInfo(x)}
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
+  if(lang==="tj")list.forEach(product=>{if(!product.description?.tj&&product.description?.ru)ensureTajikProductDescription(product);});
   if(category==="other_order"){
     const msg=lang==="tj"?"Салом! Мехоҳам моли дигареро фармоиш диҳам. Лутфан кӯмак кунед.":"Здравствуйте! Хочу заказать другой товар, которого нет в каталоге. Помогите, пожалуйста.";
     document.getElementById("products").innerHTML+=`<article class="product" style="grid-column:1/-1;text-align:center;align-items:center;padding:24px"><div style="font-size:42px">🛍️</div><h3 style="min-height:0;font-size:19px">${t().otherOrderTitle}</h3><p class="muted" style="max-width:560px">${t().otherOrderBody}</p><a class="btn-wa" href="https://wa.me/${WA_PHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;padding:12px 18px;border-radius:11px;color:white;font-weight:700">${t().otherOrderContact}</a></article>`;
