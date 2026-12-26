@@ -222,9 +222,37 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
         </form>
       </section>
-      <nav class="admin-tabs" aria-label="Разделы администратора">
+      <section id="sellerSubscriptionPanel" class="quick-summary" style="display:none;margin:14px 0">
+        <h3 style="margin:0 0 8px">Подписка продавца</h3>
+        <div id="sellerSubscriptionStatus" class="muted">Проверяем срок доступа…</div>
+        <div id="sellerSubscriptionPurchase" style="margin-top:12px">
+          <label for="sellerSubscriptionPlan">Выберите срок доступа</label>
+          <select id="sellerSubscriptionPlan" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px">
+            <option value="1">1 месяц — 30 сомони</option>
+            <option value="3">3 месяца — 90 сомони</option>
+            <option value="6">6 месяцев — 180 сомони</option>
+            <option value="12">1 год — 360 сомони</option>
+          </select>
+          <label for="sellerSubscriptionMethod">Способ оплаты</label>
+          <select id="sellerSubscriptionMethod" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px">
+            <option value="alif">Alif</option><option value="dc">Душанбе Сити</option>
+          </select>
+          <div class="quick-summary" style="margin:10px 0">
+            <b>Реквизиты главного администратора</b>
+            <div style="margin-top:7px">Alif: <b class="pay-num">+992 781 813 232</b></div>
+            <div>Душанбе Сити: <b class="pay-num">+992 781 813 232</b></div>
+            <p class="muted" style="margin:8px 0 0">После перевода нажмите кнопку ниже и отправьте подтверждение в WhatsApp.</p>
+          </div>
+          <button type="button" id="submitSellerSubscriptionPayment" style="width:100%">Я оплатил — отправить заявку</button>
+          <p id="sellerSubscriptionMessage" class="auth-error" aria-live="polite"></p>
+        </div>
+        <div id="sellerSubscriptionHistory" style="margin-top:12px"></div>
+      </section>
+      <nav class="admin-tabs" id="adminTabs" aria-label="Разделы администратора">
         <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
+        <button type="button" class="admin-tab" data-admin-tab="subscriptions" id="sellerSubscriptionsTabButton" style="display:none">💳 Подписки продавцов</button>
+
         <button type="button" class="admin-tab" data-admin-tab="audit" id="auditTabButton" style="display:none">🧾 Журнал действий</button>
         <button type="button" class="admin-tab" data-admin-tab="notifications" id="notificationsTabButton" style="display:none">🔔 Уведомления <span id="ownerNotificationCount" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px">0</span></button>
         <button type="button" class="admin-tab" data-admin-tab="statistics" id="statisticsTabButton" style="display:none">📊 Статистика</button>
@@ -276,6 +304,12 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
       <section class="admin-section" id="adminOrdersTab">
         <h3 id="adminOrdersTitle" style="margin-top:20px">Заказы клиентов</h3>
         <div id="adminOrdersList"></div>
+      </section>
+      <section class="admin-section" id="adminSubscriptionsTab">
+        <h3 style="margin-top:20px">Подписки продавцов</h3>
+        <p class="muted">Стоимость: 30 сомони за месяц. Заявки подтверждаются владельцем после проверки перевода на реквизиты главного администратора.</p>
+        <div id="adminSellerSubscriptionsList"><div class="muted">Загрузка подписок…</div></div>
+        <button type="button" class="btn-ghost" id="refreshSellerSubscriptions" style="width:100%;margin-top:12px">Обновить список</button>
       </section>
       <section class="admin-section" id="adminAuditTab">
         <h3 style="margin-top:20px">Журнал действий</h3>
@@ -834,6 +868,111 @@ async function renderOwnerFinance(){
     list.textContent="Проверьте подключение и повторите загрузку.";
   }
 }
+
+
+const SELLER_SUBSCRIPTION_PRICES={1:30,3:90,6:180,12:360};
+let sellerSubscriptionActive=false;
+async function refreshSellerSubscription(){
+  const panel=document.getElementById("sellerSubscriptionPanel");
+  if(!panel||currentRole!=="admin"||!currentUser){if(panel)panel.style.display="none";return;}
+  panel.style.display="block";
+  const status=document.getElementById("sellerSubscriptionStatus");
+  status.textContent="Проверяем срок доступа…";
+  const {data,error}=await supabaseClient.from("seller_subscriptions").select("starts_at,expires_at,status").eq("seller_id",currentUser.id).maybeSingle();
+  if(error){
+    sellerSubscriptionActive=false;
+    status.textContent="Не удалось проверить подписку. Доступ к панели временно закрыт: "+error.message;
+  }else{
+    const expiry=data?.expires_at?new Date(data.expires_at):null;
+    sellerSubscriptionActive=!!expiry&&expiry.getTime()>Date.now()&&data.status==="active";
+    status.innerHTML=sellerSubscriptionActive
+      ? "Доступ активен до <b>"+escapeHtml(expiry.toLocaleDateString("ru-RU"))+"</b>."
+      : "<b>Доступ к панели приостановлен.</b> Выберите тариф, оплатите подписку и отправьте заявку владельцу.";
+  }
+  const nav=document.getElementById("adminTabs");
+  if(nav)nav.style.display=sellerSubscriptionActive?"":"none";
+  document.querySelectorAll("#adminContent .admin-section").forEach(section=>section.style.display=sellerSubscriptionActive?"":"none");
+  const contactActions=document.getElementById("sellerContactActions");
+  if(contactActions)contactActions.style.display=sellerSubscriptionActive?"block":"none";
+  const contactPanel=document.getElementById("sellerContactPanel");
+  if(contactPanel&&!sellerSubscriptionActive)contactPanel.style.display="none";
+  const {data:payments,paymentError}=await supabaseClient.from("seller_subscription_payments").select("plan_months,amount,payment_method,status,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false}).limit(5);
+  const history=document.getElementById("sellerSubscriptionHistory");
+  if(paymentError){history.textContent="Не удалось загрузить историю заявок.";}
+  else if(!payments?.length){history.innerHTML='<div class="muted">Заявок на оплату пока нет.</div>';}
+  else{
+    const labels={pending:"Ожидает подтверждения",confirmed:"Оплачено и активировано",rejected:"Отклонено"};
+    history.innerHTML="<b>История заявок</b>"+payments.map(p=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+Number(p.plan_months)+' мес. — '+money(p.amount)+'</b><div class="muted">'+(p.payment_method==="alif"?"Alif":"Душанбе Сити")+' · '+labels[p.status]+' · '+new Date(p.created_at).toLocaleDateString("ru-RU")+'</div></div>').join("");
+  }
+}
+document.getElementById("submitSellerSubscriptionPayment")?.addEventListener("click",async()=>{
+  if(currentRole!=="admin"||!currentUser)return;
+  const months=Number(document.getElementById("sellerSubscriptionPlan").value);
+  const method=document.getElementById("sellerSubscriptionMethod").value;
+  const amount=SELLER_SUBSCRIPTION_PRICES[months];
+  const msg=document.getElementById("sellerSubscriptionMessage");
+  if(!amount){msg.textContent="Выберите корректный тариф.";return;}
+  msg.textContent="Создаём заявку…";
+  const {data,error}=await supabaseClient.from("seller_subscription_payments").insert({seller_id:currentUser.id,plan_months:months,amount,payment_method:method}).select("id").single();
+  if(error){msg.textContent="Не удалось отправить заявку: "+error.message;return;}
+  msg.textContent="Заявка отправлена. Отправьте чек главному администратору в WhatsApp.";
+  const username=currentUser.user_metadata?.seller_username||currentUser.user_metadata?.full_name||currentUser.id;
+  const message="Оплата подписки Т. М. Shop\nПродавец: "+username+"\nСрок: "+months+" мес.\nСумма: "+amount+" сомони\nСпособ: "+(method==="alif"?"Alif":"Душанбе Сити")+"\nЗаявка: "+data.id+"\nПрошу подтвердить оплату.";
+  window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message),"_blank","noopener");
+  await refreshSellerSubscription();
+});
+async function renderSellerSubscriptions(){
+  if(currentRole!=="owner")return;
+  const box=document.getElementById("adminSellerSubscriptionsList");if(!box)return;
+  box.innerHTML='<div class="muted">Загружаем подписки и заявки…</div>';
+  const [{data:payments,error:pError},{data:subs,error:sError},{data:{session}}]=await Promise.all([
+    supabaseClient.from("seller_subscription_payments").select("*").order("created_at",{ascending:false}).limit(100),
+    supabaseClient.from("seller_subscriptions").select("*").order("expires_at",{ascending:true}),
+    supabaseClient.auth.getSession()
+  ]);
+  if(pError||sError){box.textContent="Не удалось загрузить данные: "+(pError?.message||sError?.message);return;}
+  let sellers=[];
+  try{
+    const r=await fetch("https://emaiqkavwscjmqqxuki.supabase.co/functions/v1/manage-sellers",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":"sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM"},body:JSON.stringify({action:"list"})});
+    const d=await r.json();if(r.ok)sellers=d.users||[];
+  }catch(e){console.warn("Seller directory unavailable",e);}
+  const names=new Map(sellers.map(s=>[s.id,(s.display_name||s.username||"Продавец")+" · "+(s.username||"")]));
+  const bySeller=new Map((subs||[]).map(s=>[s.seller_id,s]));
+  const now=Date.now();
+  const sellerRows=(subs||[]).map(s=>{
+    const active=s.status==="active"&&new Date(s.expires_at).getTime()>now;
+    const name=names.get(s.seller_id)||("Продавец "+s.seller_id.slice(0,8));
+    return '<div class="quick-summary"><b>'+escapeHtml(name)+'</b><div class="muted">'+(active?"Доступ активен":"Доступ закрыт")+' · до '+new Date(s.expires_at).toLocaleDateString("ru-RU")+'</div><div class="muted" style="word-break:break-all">ID: '+escapeHtml(s.seller_id)+'</div><div class="admin-actions">'+(active?'<button type="button" class="btn-danger" data-sub-block="'+escapeHtml(s.seller_id)+'">Заблокировать</button>':'<button type="button" data-sub-open="'+escapeHtml(s.seller_id)+'">Открыть на 1 месяц</button>')+'</div></div>';
+  }).join("");
+  const pending=(payments||[]).filter(p=>p.status==="pending");
+  const paymentRows=pending.map(p=>{
+    const name=names.get(p.seller_id)||("Продавец "+p.seller_id.slice(0,8));
+    return '<div class="quick-summary"><b>'+escapeHtml(name)+'</b><div>'+Number(p.plan_months)+' мес. · '+money(p.amount)+' · '+(p.payment_method==="alif"?"Alif":"Душанбе Сити")+'</div><div class="muted">'+new Date(p.created_at).toLocaleString("ru-RU")+' · ID: '+escapeHtml(p.seller_id)+'</div><div class="admin-actions"><button type="button" data-sub-confirm="'+escapeHtml(p.id)+'">Подтвердить оплату</button><button type="button" class="btn-danger" data-sub-reject="'+escapeHtml(p.id)+'">Отклонить</button></div></div>';
+  }).join("");
+  box.innerHTML='<h4>Заявки на оплату ('+pending.length+')</h4>'+(paymentRows||'<p class="muted">Ожидающих заявок нет.</p>')+'<h4 style="margin-top:20px">Доступ продавцов</h4>'+(sellerRows||'<p class="muted">Активных подписок пока нет.</p>');
+  box.querySelectorAll("[data-sub-confirm]").forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;btn.textContent="Подтверждаем…";
+    const {data,error}=await supabaseClient.rpc("confirm_seller_subscription_payment",{p_payment_id:btn.dataset.subConfirm});
+    if(error){alert("Не удалось подтвердить оплату: "+error.message);btn.disabled=false;btn.textContent="Подтвердить оплату";return;}
+    alert("Оплата подтверждена. Доступ открыт до "+new Date(data).toLocaleDateString("ru-RU")+".");await renderSellerSubscriptions();
+  });
+  box.querySelectorAll("[data-sub-reject]").forEach(btn=>btn.onclick=async()=>{
+    if(!confirm("Отклонить заявку на оплату?"))return;
+    const {error}=await supabaseClient.from("seller_subscription_payments").update({status:"rejected"}).eq("id",btn.dataset.subReject).eq("status","pending");
+    if(error){alert("Не удалось отклонить заявку: "+error.message);return;}await renderSellerSubscriptions();
+  });
+  box.querySelectorAll("[data-sub-block]").forEach(btn=>btn.onclick=async()=>{
+    if(!confirm("Заблокировать доступ этому продавцу?"))return;
+    const {error}=await supabaseClient.from("seller_subscriptions").update({status:"suspended",expires_at:new Date().toISOString()}).eq("seller_id",btn.dataset.subBlock);
+    if(error){alert("Не удалось заблокировать доступ: "+error.message);return;}await renderSellerSubscriptions();
+  });
+  box.querySelectorAll("[data-sub-open]").forEach(btn=>btn.onclick=async()=>{
+    const sellerId=btn.dataset.subOpen;
+    const {data,error}=await supabaseClient.from("seller_subscriptions").upsert({seller_id:sellerId,starts_at:new Date().toISOString(),expires_at:new Date(Date.now()+30*86400000).toISOString(),status:"active"},{onConflict:"seller_id"});
+    if(error){alert("Не удалось открыть доступ: "+error.message);return;}await renderSellerSubscriptions();
+  });
+}
+document.getElementById("refreshSellerSubscriptions")?.addEventListener("click",renderSellerSubscriptions);
 
 async function renderAdminOrders(){
   if(!isAdminAuthed)return;
