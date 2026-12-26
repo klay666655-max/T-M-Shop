@@ -152,6 +152,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{to
       <select required name="delivery_method" id="deliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
       <label for="paymentMethod">Оплата / Тарзи пардохт</label>
       <select required name="payment_method" id="paymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
+      <div id="cartSellerPaymentInfo" class="quick-summary" style="display:none"></div>
       <p class="muted">При оплате переводом отправьте подтверждение в WhatsApp. Оплата будет отмечена после проверки.</p>
       <label for="promoCodeInput">Промокод / Рамзи тахфиф</label><div style="display:flex;gap:8px"><input id="promoCodeInput" maxlength="30" placeholder="WELCOME10" style="flex:1;min-width:0"><button type="button" id="applyPromoCode" style="white-space:nowrap">Применить</button></div><p class="muted" id="promoCodeMessage" aria-live="polite"></p>
       <button type="submit" id="submitBtn">Отправить заказ в WhatsApp</button>
@@ -179,6 +180,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{to
       <select required name="delivery_method" id="quickDeliveryMethod"><option value="delivery">Доставка по Душанбе / Расонидан</option><option value="pickup">Самовывоз (уточнить в WhatsApp) / Худгирифтан</option></select>
       <label for="quickPaymentMethod">Оплата / Тарзи пардохт</label>
       <select required name="payment_method" id="quickPaymentMethod"><option value="cash_on_delivery">При получении / Ҳангоми қабул</option><option value="alif">Перевод Alif / Интиқоли Alif</option><option value="dc">Перевод DC / Интиқоли DC</option></select>
+      <div id="quickSellerPaymentInfo" class="quick-summary" style="display:none"></div>
       <button type="submit" id="quickSubmitBtn">Отправить заказ в WhatsApp</button>
     </form>
   </aside>
@@ -297,6 +299,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{to
           <input id="sellerContactWhatsApp" type="tel" maxlength="30" placeholder="992XXXXXXXXX">
           <label for="sellerContactTelegram">Telegram (имя пользователя или ссылка)</label>
           <input id="sellerContactTelegram" type="text" maxlength="100" placeholder="@username или https://t.me/username">
+          <label for="sellerAlifNumber">Реквизиты Alif (номер карты/телефона)</label>
+          <input id="sellerAlifNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
+          <label for="sellerDcNumber">Реквизиты Душанбе Сити (номер карты/телефона)</label>
+          <input id="sellerDcNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
           <button type="submit" style="width:100%">Сохранить контакты</button>
           <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
         </form>
@@ -466,10 +472,48 @@ let remoteItems=[];
 let sellerContactsById={};
 const getAllItems=()=>[...remoteItems,...customItems];
 async function loadPublicSellerContacts(){
-  const {data,error}=await supabaseClient.from("seller_public_contacts").select("seller_id,phone,whatsapp,telegram");
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("seller_id,phone,whatsapp,telegram,alif_number,dc_number");
   if(error){console.warn("Не удалось загрузить контакты продавцов:",error);return;}
   sellerContactsById=Object.fromEntries((data||[]).map(c=>[c.seller_id,c]));
   renderProducts();
+}
+function sellerPaymentNumber(item,method){
+  if(!item?.owner_id)return CARD_NUMBER;
+  const c=sellerContactsById[item.owner_id];
+  return String(method==="dc"?(c?.dc_number||""):(c?.alif_number||"")).trim();
+}
+function renderSellerPaymentInfo(item){
+  if(!item?.owner_id)return "";
+  const c=sellerContactsById[item.owner_id];
+  const alif=String(c?.alif_number||"").trim(),dc=String(c?.dc_number||"").trim();
+  return '<div class="quick-summary seller-payment-info"><b>Реквизиты продавца</b><div>Alif: <strong>'+(alif?escapeHtml(alif):"не указаны")+'</strong></div><div>Душанбе Сити: <strong>'+(dc?escapeHtml(dc):"не указаны")+"</strong></div></div>";
+}
+function renderPaymentInfoForItem(item,method){
+  const label=method==="dc"?"Душанбе Сити":"Alif";
+  const number=sellerPaymentNumber(item,method);
+  const sellerName=item?.owner_id?"Продавец":"Т. М. Shop";
+  return '<div class="muted"><b>'+sellerName+' · '+label+':</b> <strong>'+(number?escapeHtml(number):"Реквизиты не указаны продавцом")+"</strong></div>";
+}
+function missingSellerPaymentRequisites(rows,method){
+  if(!["alif","dc"].includes(method))return [];
+  const items=getAllItems(),seen=new Set(),missing=[];
+  rows.forEach(([id])=>{const item=items.find(x=>String(x.id)===String(id));if(!item?.owner_id||seen.has(item.owner_id))return;seen.add(item.owner_id);if(!sellerPaymentNumber(item,method))missing.push(pickName(item));});
+  return missing;
+}
+function renderCartSellerPaymentInfo(rows,method){
+  const items=getAllItems(),groups=new Map();
+  rows.forEach(([id])=>{const item=items.find(x=>String(x.id)===String(id));if(!item)return;const key=item.owner_id||"store";if(!groups.has(key))groups.set(key,item);});
+  const html=[...groups.values()].map(item=>renderPaymentInfoForItem(item,method)).join("");
+  const box=document.getElementById("cartSellerPaymentInfo");
+  if(box){box.innerHTML=html;box.style.display=method==="cash_on_delivery"||!html?"none":"block";}
+}
+function renderQuickSellerPaymentInfo(){
+  const box=document.getElementById("quickSellerPaymentInfo");
+  const item=getAllItems().find(x=>String(x.id)===String(quickItemId));
+  const method=document.getElementById("quickPaymentMethod")?.value||"cash_on_delivery";
+  if(!box)return;
+  box.innerHTML=item&&method!=="cash_on_delivery"?renderPaymentInfoForItem(item,method):"";
+  box.style.display=item&&method!=="cash_on_delivery"?"block":"none";
 }
 function renderSellerContactLinks(item){
   const c=item?.owner_id?sellerContactsById[item.owner_id]:null;
@@ -659,11 +703,13 @@ function syncAdminAuthUI(){
 
 async function loadSellerContacts(){
   const meta=currentUser?.user_metadata||{};
-  const {data,error}=await supabaseClient.from("seller_public_contacts").select("phone,whatsapp,telegram").eq("seller_id",currentUser.id).maybeSingle();
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("phone,whatsapp,telegram,alif_number,dc_number").eq("seller_id",currentUser.id).maybeSingle();
   if(error)console.warn("Не удалось загрузить сохранённые публичные контакты:",error);
   document.getElementById("sellerContactPhone").value=data?.phone??meta.seller_contact_phone??"";
   document.getElementById("sellerContactWhatsApp").value=data?.whatsapp??meta.seller_whatsapp??"";
   document.getElementById("sellerContactTelegram").value=data?.telegram??meta.seller_telegram??"";
+  document.getElementById("sellerAlifNumber").value=data?.alif_number??"";
+  document.getElementById("sellerDcNumber").value=data?.dc_number??"";
 }
 document.getElementById("sellerContactToggle").onclick=async()=>{
   const panel=document.getElementById("sellerContactPanel");
@@ -685,6 +731,8 @@ document.getElementById("sellerContactForm").addEventListener("submit",async e=>
   const sellerPhone=document.getElementById("sellerContactPhone").value.trim();
   const sellerWhatsApp=document.getElementById("sellerContactWhatsApp").value.trim();
   const sellerTelegram=document.getElementById("sellerContactTelegram").value.trim();
+  const sellerAlifNumber=document.getElementById("sellerAlifNumber").value.trim();
+  const sellerDcNumber=document.getElementById("sellerDcNumber").value.trim();
   if(sellerTelegram&&!/^@?[A-Za-z0-9_]{5,32}$/.test(sellerTelegram)&&!/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(sellerTelegram)){
     msg.textContent="Укажите Telegram как @username или ссылку https://t.me/username.";
     return;
@@ -695,10 +743,12 @@ document.getElementById("sellerContactForm").addEventListener("submit",async e=>
     phone:sellerPhone,
     whatsapp:sellerWhatsApp,
     telegram:sellerTelegram,
+    alif_number:sellerAlifNumber,
+    dc_number:sellerDcNumber,
     updated_at:new Date().toISOString()
   },{onConflict:"seller_id"});
   if(error){msg.textContent="Не удалось сохранить контакты: "+error.message;return;}
-  sellerContactsById[currentUser.id]={seller_id:currentUser.id,phone:sellerPhone,whatsapp:sellerWhatsApp,telegram:sellerTelegram};
+  sellerContactsById[currentUser.id]={seller_id:currentUser.id,phone:sellerPhone,whatsapp:sellerWhatsApp,telegram:sellerTelegram,alif_number:sellerAlifNumber,dc_number:sellerDcNumber};
   renderProducts();
   msg.textContent="Контакты сохранены и теперь отображаются покупателям в товарах продавца.";
 });
@@ -815,7 +865,7 @@ async function lookupCustomerOrder(code,phone){
 async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOrder=false,deliveryMethod="delivery",paymentMethod="cash_on_delivery",promoCode=null){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
-    return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
+    return {product_id:String(id),seller_id:product.owner_id||null,name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity,payment_requisites:["alif","dc"].includes(paymentMethod)?sellerPaymentNumber(product,paymentMethod):null};
   });
   const waWindow=window.open("about:blank","_blank");
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
@@ -849,7 +899,8 @@ async function createOrderAndSend(name,phone,address,rows,total,clearCartAfterOr
   const orderSubtotal=rows.reduce((sum,[id,q])=>sum+Number(getAllItems().find(x=>String(x.id)===String(id))?.p||0)*q,0);
   const appliedDiscount=promoCode?Math.max(0,orderSubtotal-Number(total)):0;
   const paymentLabel=paymentMethod==="alif"?"Перевод Alif":paymentMethod==="dc"?"Перевод DC":"Оплата при получении";
-  const message="НОВЫЙ ЗАКАЗ — SMART MARKET\\nИмя: "+name+"\\nТелефон: "+phone+"\\nПолучение: "+deliveryLabel+"\\nАдрес / ориентир: "+address+"\\nОплата: "+paymentLabel+"\\nСтатус оплаты: "+(["alif","dc"].includes(paymentMethod)?"ожидает подтверждения":"не оплачено")+(promoCode?"\\nПромокод: "+promoCode+"\\nСкидка: "+money(appliedDiscount):"")+"\\n\\nТовары:\\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)).join("\\n")+"\\n\\nИтого: "+money(total)+"\\nКод отслеживания: "+code;
+  const sellerPaymentLines=["alif","dc"].includes(paymentMethod)?[...new Map(rows.map(([id])=>{const p=getAllItems().find(x=>String(x.id)===String(id));return [p?.owner_id||"store",p];})).values()].map(p=>p?(p.owner_id?"Продавец":"Т. М. Shop")+" — "+(paymentMethod==="dc"?"Душанбе Сити":"Alif")+": "+(sellerPaymentNumber(p,paymentMethod)||"не указаны"):"").filter(Boolean).join("\\n"):"Оплата при получении";
+  const message="НОВЫЙ ЗАКАЗ — Т. М. Shop\\nИмя: "+name+"\\nТелефон: "+phone+"\\nПолучение: "+deliveryLabel+"\\nАдрес / ориентир: "+address+"\\nОплата: "+paymentLabel+"\\nРеквизиты по продавцам:\\n"+(sellerPaymentLines||"Оплата при получении") +"\\nСтатус оплаты: "+(["alif","dc"].includes(paymentMethod)?"ожидает подтверждения":"не оплачено")+(promoCode?"\\nПромокод: "+promoCode+"\\nСкидка: "+money(appliedDiscount):"")+"\\n\\nТовары:\\n"+orderItems.map(i=>i.name+" × "+i.quantity+" — "+money(i.line_total)+(i.seller_id?" (продавец)":"")).join("\\n")+"\\n\\nИтого: "+money(total)+"\\nКод отслеживания: "+code;
   const waUrl="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);
   if(waWindow)waWindow.location.href=waUrl;
 }
@@ -858,7 +909,7 @@ function openProductDetails(id){
   const description=x.description?.[lang]||x.description?.ru||ct().noDescription;
   document.getElementById("productDetailsTitle").textContent=pickName(x);
   document.getElementById("productDetailsBody").innerHTML=(x.image_url?'<img src="'+escapeHtml(x.image_url)+'" alt="'+escapeHtml(pickName(x))+'" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f5f7fb">':'')+
-    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p>'+renderSellerContactLinks(x)+'<div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
+    '<h3>'+escapeHtml(pickName(x))+'</h3><div class="muted">'+escapeHtml(categoryName(effectiveCategory(x)))+'</div><h3>'+ct().details+'</h3><p>'+escapeHtml(description)+'</p>'+renderSellerContactLinks(x)+renderSellerPaymentInfo(x)+'<div class="product-order-note" role="note">🚚 '+escapeHtml(t().orderNote)+'</div><div class="price">'+money(x.p)+'</div><button type="button" id="detailsAddCartBtn">'+t().addToCart+'</button><button type="button" class="btn-wa" id="detailsOrderBtn">'+t().orderWa+'</button>';
   const favoriteButton=document.createElement("button");favoriteButton.type="button";favoriteButton.className="btn-favorite";favoriteButton.style.width="100%";favoriteButton.style.margin="10px 0";favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");favoriteButton.onclick=()=>{toggleFavorite(x.id);favoriteButton.textContent=(favorites.includes(String(x.id))?"♥ ":"♡ ")+(lang==="tj"?"Дӯстдошта":"В избранное");};document.getElementById("productDetailsBody").insertBefore(favoriteButton,document.getElementById("detailsOrderBtn"));
   document.getElementById("detailsAddCartBtn").onclick=()=>{const id=String(x.id);cart[id]=(cart[id]||0)+1;updateCart();document.getElementById("detailsAddCartBtn").textContent=lang==="tj"?"Илова шуд ✓":"Добавлено ✓";};
   document.getElementById("detailsOrderBtn").onclick=()=>{quickItemId=x.id;renderQuickSummary();productDetailsOverlay.style.display="none";quickOverlay.style.display="flex";};
@@ -889,6 +940,7 @@ function renderProducts(){
         <button type="button" class="btn-wa" data-wa="${x.id}">${t().orderWa}</button>
       </div>
       ${renderSellerContactLinks(x)}
+      ${renderSellerPaymentInfo(x)}
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
   document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button,a"))return;openProductDetails(card.dataset.productOpen);});
   document.querySelectorAll("[data-favorite]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFavorite(b.dataset.favorite);});
@@ -906,7 +958,8 @@ function renderQuickSummary(){
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
-    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`;
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`+renderSellerPaymentInfo(x);
+  renderQuickSellerPaymentInfo();
 }
 
 function updateCart(){
@@ -919,6 +972,7 @@ function updateCart(){
     return `<div class="cartrow"><div><b>${escapeHtml(pickName(x))}</b><div class="muted">${money(x.p)} × ${q}</div></div><div><b>${money(x.p*q)}</b><br><button type="button" aria-label="Уменьшить количество" data-dec="${id}">−</button> <span>${q}</span> <button type="button" aria-label="Увеличить количество" data-inc="${id}">+</button></div></div>`;
   }).join(""):`<div class="cart-empty-hint">${t().emptyCart}<br><span class="muted">${lang==="tj"?"Аз каталог мол илова кунед.":"Добавьте товары из каталога, чтобы оформить заказ."}</span></div>`;
   const sum=rows.reduce((total,[id,q])=>total+Number(items.find(x=>String(x.id)===String(id)).p)*q,0);
+  renderCartSellerPaymentInfo(rows,document.getElementById("paymentMethod")?.value||"cash_on_delivery");
   document.getElementById("checkout").style.display=rows.length?"block":"none";
   const promoDiscount=activePromo?(activePromo.discount_type==="percent"?Math.min(sum,Math.round(sum*Number(activePromo.discount_value))/100):Math.min(sum,Number(activePromo.discount_value))):0;
   document.getElementById("total").textContent=t().total+": "+money(sum-promoDiscount)+(promoDiscount>0?" (скидка "+money(promoDiscount)+")":"");
@@ -988,6 +1042,8 @@ function renderAdminList(){
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
   payMethod=b.dataset.pay;
 });
+document.getElementById("paymentMethod").addEventListener("change",()=>{const rows=Object.entries(cart).filter(([id,q])=>q>0&&getAllItems().some(x=>String(x.id)===String(id)));renderCartSellerPaymentInfo(rows,document.getElementById("paymentMethod").value);});
+document.getElementById("quickPaymentMethod").addEventListener("change",renderQuickSellerPaymentInfo);
 
 
 document.getElementById("adminLoginForm").onsubmit=async e=>{
@@ -1189,6 +1245,8 @@ document.getElementById("checkout").onsubmit=async e=>{
   const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>i.id==id));
   if(!rows.length){alert(t().alertEmpty);return;}
   const f=new FormData(e.target);
+  const missing=missingSellerPaymentRequisites(rows,String(f.get("payment_method")||""));
+  if(missing.length){alert("Продавец ещё не указал реквизиты для выбранного способа оплаты. Товар: "+missing.join(", ")+". Выберите оплату при получении или свяжитесь с продавцом.");return;}
   const lines=rows.map(([id,q])=>{
     const x=items.find(i=>i.id==id);
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
@@ -1203,6 +1261,8 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
+  const missing=missingSellerPaymentRequisites([[x.id,1]],String(f.get("payment_method")||""));
+  if(missing.length){alert("Продавец ещё не указал реквизиты для выбранного способа оплаты. Выберите оплату при получении или свяжитесь с продавцом.");return;}
   await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),[[x.id,1]],Number(x.p),false,f.get("delivery_method"),f.get("payment_method"));
 };
 

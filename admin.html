@@ -214,6 +214,10 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
           <input id="sellerContactWhatsApp" type="tel" maxlength="30" placeholder="992XXXXXXXXX">
           <label for="sellerContactTelegram">Telegram (имя пользователя или ссылка)</label>
           <input id="sellerContactTelegram" type="text" maxlength="100" placeholder="@username или https://t.me/username">
+          <label for="sellerAlifNumber">Реквизиты Alif (номер карты/телефона)</label>
+          <input id="sellerAlifNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
+          <label for="sellerDcNumber">Реквизиты Душанбе Сити (номер карты/телефона)</label>
+          <input id="sellerDcNumber" type="text" inputmode="tel" maxlength="40" placeholder="+992 ...">
           <button type="submit" style="width:100%">Сохранить контакты</button>
           <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
         </form>
@@ -1052,6 +1056,10 @@ async function loadSellerContacts(){
   document.getElementById("sellerContactPhone").value=meta.seller_contact_phone||"";
   document.getElementById("sellerContactWhatsApp").value=meta.seller_whatsapp||"";
   document.getElementById("sellerContactTelegram").value=meta.seller_telegram||"";
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("alif_number,dc_number").eq("seller_id",currentUser.id).maybeSingle();
+  if(error)console.warn("Не удалось загрузить платёжные реквизиты продавца:",error);
+  document.getElementById("sellerAlifNumber").value=data?.alif_number||meta.seller_alif_number||"";
+  document.getElementById("sellerDcNumber").value=data?.dc_number||meta.seller_dc_number||"";
 }
 document.getElementById("sellerContactForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1060,19 +1068,27 @@ document.getElementById("sellerContactForm").addEventListener("submit",async e=>
   const phone=document.getElementById("sellerContactPhone").value.trim();
   const whatsapp=document.getElementById("sellerContactWhatsApp").value.trim();
   const telegram=document.getElementById("sellerContactTelegram").value.trim();
+  const alifNumber=document.getElementById("sellerAlifNumber").value.trim();
+  const dcNumber=document.getElementById("sellerDcNumber").value.trim();
   if(telegram&&!/^@?[A-Za-z0-9_]{5,32}$/.test(telegram)&&!/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(telegram)){
     msg.textContent="Укажите Telegram как @username или ссылку https://t.me/username.";
     return;
   }
   msg.textContent="Сохраняем…";
+  const {error:contactError}=await supabaseClient.from("seller_public_contacts").upsert({
+    seller_id:currentUser.id,phone,whatsapp,telegram,alif_number:alifNumber,dc_number:dcNumber,updated_at:new Date().toISOString()
+  },{onConflict:"seller_id"});
+  if(contactError){msg.textContent="Не удалось сохранить реквизиты: "+contactError.message;return;}
   const {data,error}=await supabaseClient.auth.updateUser({data:{
     seller_contact_phone:phone,
     seller_whatsapp:whatsapp,
-    seller_telegram:telegram
+    seller_telegram:telegram,
+    seller_alif_number:alifNumber,
+    seller_dc_number:dcNumber
   }});
-  if(error){msg.textContent="Не удалось сохранить: "+error.message;return;}
+  if(error){msg.textContent="Реквизиты сохранены, но профиль контактов не обновлён: "+error.message;return;}
   currentUser=data.user||currentUser;
-  msg.textContent="Контакты продавца сохранены.";
+  msg.textContent="Контакты и отдельные реквизиты оплаты продавца сохранены.";
 });
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
@@ -1229,7 +1245,7 @@ async function lookupCustomerOrder(code,phone){
 async function createOrderAndSend(name,phone,address,rows,total){
   const orderItems=rows.map(([id,quantity])=>{
     const product=getAllItems().find(item=>String(item.id)===String(id));
-    return {product_id:String(id),name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity};
+    return {product_id:String(id),seller_id:product.owner_id||null,name:pickName(product),category:categoryName(effectiveCategory(product)),quantity,unit_price:Number(product.p),line_total:Number(product.p)*quantity,payment_requisites:["alif","dc"].includes(paymentMethod)?sellerPaymentNumber(product,paymentMethod):null};
   });
   const waWindow=window.open("about:blank","_blank");
   const code=crypto.randomUUID().replace(/-/g,"").slice(0,16);
@@ -1303,7 +1319,8 @@ function renderQuickSummary(){
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   document.getElementById("quickSummary").innerHTML=
-    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`;
+    `<b>${escapeHtml(x.e||"📦")} ${escapeHtml(pickName(x))}</b><div class="muted">${escapeHtml(categoryName(effectiveCategory(x)))} · <b>${money(x.p)}</b></div>`+renderSellerPaymentInfo(x);
+  renderQuickSellerPaymentInfo();
 }
 
 function updateCart(){
@@ -1390,6 +1407,8 @@ function renderAdminList(){
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
   payMethod=b.dataset.pay;
 });
+document.getElementById("paymentMethod").addEventListener("change",()=>{const rows=Object.entries(cart).filter(([id,q])=>q>0&&getAllItems().some(x=>String(x.id)===String(id)));renderCartSellerPaymentInfo(rows,document.getElementById("paymentMethod").value);});
+document.getElementById("quickPaymentMethod").addEventListener("change",renderQuickSellerPaymentInfo);
 
 
 document.getElementById("adminLoginForm").onsubmit=async e=>{
