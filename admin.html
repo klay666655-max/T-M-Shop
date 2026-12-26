@@ -26,7 +26,50 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
 @keyframes seasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(var(--drift),112vh,0) rotate(260deg);opacity:0}}
 
 
-.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}</style>
+.admin-tabs{display:flex;gap:8px;margin:18px 0 14px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}.admin-tab{flex:1;background:#eef1f7;color:#344054;border:1px solid var(--line);padding:12px 9px}.admin-tab.active{background:#eaf0ff;color:var(--brand);border-color:#b9caff}.admin-section{display:none}.admin-section.active{display:block}.admin-dashboard header,.admin-dashboard main,.admin-dashboard footer,.admin-dashboard #seasonalLayer{display:none!important}.admin-dashboard #adminOverlay{display:flex!important;position:static;inset:auto;background:transparent;min-height:100vh;justify-content:center;padding:0}.admin-dashboard #adminOverlay .panel{width:100%;max-width:980px;height:auto;min-height:100vh;max-height:none;padding:22px clamp(14px,4vw,34px);overflow:visible}.admin-dashboard #adminOverlay .panelhead{position:sticky;top:0;background:#fff;padding:8px 0;z-index:3}.admin-dashboard #closeAdmin{display:none}@media(max-width:560px){.admin-tabs{gap:6px}.admin-tab{font-size:13px;padding:10px 6px}}
+/* Admin workspace redesign: desktop + touch-first mobile */
+.admin-dashboard{background:radial-gradient(ellipse at 12% 0%,#eaf0ff 0,transparent 38%),#f3f6fc;color:#17243b}
+.admin-dashboard #adminOverlay .panel{max-width:1180px!important;margin:24px auto!important;min-height:calc(100vh - 48px)!important;padding:clamp(18px,3vw,38px)!important;border:1px solid #e5eaf4;border-radius:24px;box-shadow:0 24px 70px rgba(31,51,89,.12);background:#fff}
+.admin-dashboard #adminOverlay .panelhead{border-bottom:1px solid #edf0f6;padding:10px 0 20px!important;margin-bottom:18px}
+.admin-dashboard #adminTitle{font-size:clamp(23px,3vw,30px);letter-spacing:-.8px;color:#172b52}
+.admin-dashboard #adminContent{max-width:100%;min-width:0}
+.admin-dashboard .admin-topbar{margin:0 0 18px;padding:14px 16px;border:1px solid #e7ecf5;border-radius:16px;background:linear-gradient(110deg,#f5f8ff,#fbfcff);flex-wrap:wrap}
+.admin-dashboard .admin-topbar #adminUserLabel{font-size:15px;color:#20365f}
+.admin-dashboard .admin-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 22px;padding:12px;position:sticky;top:0;border:1px solid #e8edf6;border-radius:17px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(31,51,89,.06);backdrop-filter:blur(12px)}
+.admin-dashboard .admin-tab{flex:1 1 155px;min-height:48px;padding:11px 14px;border:1px solid #e4e9f2;border-radius:12px;background:#f6f8fc;color:#40516d;font-size:14px;font-weight:750;line-height:1.3}
+.admin-dashboard .admin-tab.active{background:linear-gradient(135deg,#2457e6,#4778f0);border-color:#2457e6;color:#fff;box-shadow:0 6px 16px #2457e633}
+.admin-dashboard .admin-section{padding:clamp(16px,2.5vw,26px);border:1px solid #e8edf5;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(25,45,80,.045)}
+.admin-dashboard .admin-section h2,.admin-dashboard .admin-section h3{color:#20365f;letter-spacing:-.3px}
+.admin-dashboard .admin-form label,.admin-dashboard #passwordRecoveryForm label{margin:12px 0 5px;color:#40516d;font-size:13px;font-weight:750}
+.admin-dashboard .admin-form input,.admin-dashboard .admin-form select,.admin-dashboard .admin-form textarea,.admin-dashboard #passwordRecoveryForm input,.admin-dashboard .login-form input{min-height:46px;padding:12px 14px;border:1px solid #dfe6f1;border-radius:12px;background:#fbfcff;outline:none}
+.admin-dashboard .admin-form input:focus,.admin-dashboard .admin-form select:focus,.admin-dashboard .admin-form textarea:focus,.admin-dashboard #passwordRecoveryForm input:focus,.admin-dashboard .login-form input:focus{border-color:#7d9cff;box-shadow:0 0 0 3px #2457e61b;background:#fff}
+.admin-dashboard button{min-height:42px}
+.admin-dashboard .admin-actions{display:flex;flex-wrap:wrap;gap:9px}
+.admin-dashboard .admin-actions button{flex:1 1 130px;min-height:42px}
+.admin-dashboard .adminrow{padding:16px 4px;align-items:flex-start;flex-wrap:wrap}
+.admin-dashboard .quick-summary{border-color:#e5ebf5;border-radius:15px;background:#f7f9fd}
+.admin-dashboard .btn-ghost{border:1px solid #e1e7f1}
+.admin-dashboard .btn-danger{border:1px solid #fecaca}
+.admin-dashboard .login-form{max-width:480px;margin:28px auto!important;padding:clamp(20px,4vw,34px);border:1px solid #e7ecf5;border-radius:20px;background:#fbfcff;box-shadow:0 14px 38px rgba(25,45,80,.07)}
+.admin-dashboard #sellerContactPanel{padding:20px!important}
+@media(min-width:900px){.admin-dashboard .admin-form#addProductForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.admin-dashboard .admin-form#addProductForm label,.admin-dashboard .admin-form#addProductForm button,.admin-dashboard .admin-form#addProductForm textarea{grid-column:1/-1}}
+@media(max-width:700px){
+ .admin-dashboard #adminOverlay .panel{margin:0!important;min-height:100vh!important;border:0;border-radius:0;padding:14px!important;box-shadow:none}
+ .admin-dashboard #adminOverlay .panelhead{padding:8px 0 14px!important}
+ .admin-dashboard .admin-topbar{align-items:stretch;gap:8px}
+ .admin-dashboard .admin-topbar>*{flex:1 1 auto}
+ .admin-dashboard .admin-tabs{position:sticky;top:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;margin:12px -2px 16px;border-radius:14px}
+ .admin-dashboard .admin-tab{min-width:0;min-height:48px;padding:9px 7px;font-size:12px;overflow-wrap:anywhere}
+ .admin-dashboard .admin-section{padding:15px 12px;border-radius:15px}
+ .admin-dashboard .admin-actions button{flex:1 1 100%}
+ .admin-dashboard .adminrow{display:block}
+ .admin-dashboard .adminrow button{margin:5px 5px 0 0}
+ .admin-dashboard .admin-form button,.admin-dashboard #passwordRecoveryForm button{width:100%;min-height:48px}
+ .admin-dashboard .login-form{margin:18px auto!important;padding:20px 15px}
+}
+@media(max-width:380px){.admin-dashboard .admin-tabs{grid-template-columns:1fr}.admin-dashboard #adminTitle{font-size:21px}}
+
+</style>
 </head>
 <body class="admin-dashboard">
 <div id="seasonalLayer" aria-hidden="true"></div>
