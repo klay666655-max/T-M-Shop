@@ -1056,6 +1056,10 @@ async function loadSellerContacts(){
   document.getElementById("sellerContactPhone").value=meta.seller_contact_phone||"";
   document.getElementById("sellerContactWhatsApp").value=meta.seller_whatsapp||"";
   document.getElementById("sellerContactTelegram").value=meta.seller_telegram||"";
+  const {data,error}=await supabaseClient.from("seller_public_contacts").select("alif_number,dc_number").eq("seller_id",currentUser.id).maybeSingle();
+  if(error)console.warn("Не удалось загрузить платёжные реквизиты продавца:",error);
+  document.getElementById("sellerAlifNumber").value=data?.alif_number||meta.seller_alif_number||"";
+  document.getElementById("sellerDcNumber").value=data?.dc_number||meta.seller_dc_number||"";
 }
 document.getElementById("sellerContactForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1064,19 +1068,27 @@ document.getElementById("sellerContactForm").addEventListener("submit",async e=>
   const phone=document.getElementById("sellerContactPhone").value.trim();
   const whatsapp=document.getElementById("sellerContactWhatsApp").value.trim();
   const telegram=document.getElementById("sellerContactTelegram").value.trim();
+  const alifNumber=document.getElementById("sellerAlifNumber").value.trim();
+  const dcNumber=document.getElementById("sellerDcNumber").value.trim();
   if(telegram&&!/^@?[A-Za-z0-9_]{5,32}$/.test(telegram)&&!/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(telegram)){
     msg.textContent="Укажите Telegram как @username или ссылку https://t.me/username.";
     return;
   }
   msg.textContent="Сохраняем…";
+  const {error:contactError}=await supabaseClient.from("seller_public_contacts").upsert({
+    seller_id:currentUser.id,phone,whatsapp,telegram,alif_number:alifNumber,dc_number:dcNumber,updated_at:new Date().toISOString()
+  },{onConflict:"seller_id"});
+  if(contactError){msg.textContent="Не удалось сохранить реквизиты: "+contactError.message;return;}
   const {data,error}=await supabaseClient.auth.updateUser({data:{
     seller_contact_phone:phone,
     seller_whatsapp:whatsapp,
-    seller_telegram:telegram
+    seller_telegram:telegram,
+    seller_alif_number:alifNumber,
+    seller_dc_number:dcNumber
   }});
-  if(error){msg.textContent="Не удалось сохранить: "+error.message;return;}
+  if(error){msg.textContent="Реквизиты сохранены, но профиль контактов не обновлён: "+error.message;return;}
   currentUser=data.user||currentUser;
-  msg.textContent="Контакты продавца сохранены.";
+  msg.textContent="Контакты и отдельные реквизиты оплаты продавца сохранены.";
 });
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
