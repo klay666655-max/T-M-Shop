@@ -341,6 +341,7 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{to
           <option value="clothes">Одежда</option>
           <option value="beauty">Красота</option>
           <option value="kids">Дети и малыши</option>
+          <option value="other_order">Другой товар под заказ</option>
         </select>
         <label id="labelPrice">Цена</label>
         <input required type="number" min="1" step="any" name="price" placeholder="150">
@@ -387,7 +388,7 @@ const i18n={
     cart:"Корзина",
     heroTitle:"Покупки проще. Выбор больше.",
     heroSub:"Товары для дома, техники, красоты и повседневной жизни.",
-    catsTitle:"Категории",productsTitle:"Популярные товары",all:"Все",
+    catsTitle:"Категории",productsTitle:"Популярные товары",otherOrderTitle:"Не нашли нужный товар?",otherOrderBody:"Напишите администратору — поможем найти и оформить заказ на нужный вам товар.",otherOrderContact:"Связаться с администратором",all:"Все",
     addToCart:"Добавить в корзину",orderWa:"Заказать в WhatsApp",
     quickTitle:"Заказ товара",
     nothingFound:"Ничего не найдено. Попробуйте другой запрос.",
@@ -424,7 +425,7 @@ labelCat:"Категория",labelPrice:"Цена",labelEmoji:"Эмодзи / �
     cart:"Сабад",
     heroTitle:"Хариди осон ва интихоби васеъ.",
     heroSub:"Молҳо барои хона, техника, зебоӣ ва истифодаи ҳаррӯза.",
-    catsTitle:"Категорияҳо",productsTitle:"Молҳои маъмул",all:"Ҳама",
+    catsTitle:"Категорияҳо",productsTitle:"Молҳои маъмул",otherOrderTitle:"Моли лозимаро наёфтед?",otherOrderBody:"Ба администратор нависед — барои ёфтан ва фармоиш додани моли лозима кӯмак мекунем.",otherOrderContact:"Тамос бо администратор",all:"Ҳама",
     addToCart:"Ба сабад илова кардан",orderWa:"Фармоиш дар WhatsApp",
     quickTitle:"Фармоиши мол",
     nothingFound:"Мол ёфт нашуд. Дархости дигарро санҷед.",
@@ -464,7 +465,8 @@ const cats={
   home:{ru:"Товары для дома",tj:"Молҳои хона"},
   clothes:{ru:"Одежда и обувь",tj:"Либос ва пойафзол"},
   beauty:{ru:"Красота и уход",tj:"Зебоӣ ва нигоҳубин"},
-  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон"}
+  kids:{ru:"Дети и малыши",tj:"Кӯдакон ва навзодон"},
+  other_order:{ru:"Другой товар под заказ",tj:"Моли дигар бо фармоиш"}
 };
 const categoryName=k=>cats[k]?.[lang]||({ru:k,tj:k,en:k}[lang]||k);
 
@@ -869,7 +871,7 @@ function applyLanguage(){
 }
 
 function renderCats(){
-  const keys=["all","new","electronics","accessories","home","clothes","beauty","kids"];
+  const keys=["all","new","electronics","accessories","home","clothes","beauty","kids","other_order"];
   document.getElementById("cats").innerHTML=keys.map(k=>{
     const label=k==="all"?t().all:categoryName(k);
     return `<button type="button" class="${k===category?'active':''}" data-cat="${k}">${label}</button>`;
@@ -997,6 +999,10 @@ function renderProducts(){
       ${renderSellerContactLinks(x)}
       ${renderSellerPaymentInfo(x)}
     </article>`).join(""):`<div class="empty">${t().nothingFound}</div>`;
+  if(category==="other_order"){
+    const msg=lang==="tj"?"Салом! Мехоҳам моли дигареро фармоиш диҳам. Лутфан кӯмак кунед.":"Здравствуйте! Хочу заказать другой товар, которого нет в каталоге. Помогите, пожалуйста.";
+    document.getElementById("products").innerHTML+=`<article class="product" style="grid-column:1/-1;text-align:center;align-items:center;padding:24px"><div style="font-size:42px">🛍️</div><h3 style="min-height:0;font-size:19px">${t().otherOrderTitle}</h3><p class="muted" style="max-width:560px">${t().otherOrderBody}</p><a class="btn-wa" href="https://wa.me/${WA_PHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;padding:12px 18px;border-radius:11px;color:white;font-weight:700">${t().otherOrderContact}</a></article>`;
+  }
   document.querySelectorAll("[data-product-open]").forEach(card=>card.onclick=e=>{if(e.target.closest("button,a"))return;openProductDetails(card.dataset.productOpen);});
   document.querySelectorAll("[data-favorite]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFavorite(b.dataset.favorite);});
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
