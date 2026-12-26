@@ -331,8 +331,18 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
         <div id="adminBannersList"><div class="muted">Загрузка баннеров…</div></div>
       </section>
       <section class="admin-section" id="adminCustomerAccessTab">
-        <h3 style="margin-top:20px">Доступ покупателей</h3>
-        <p class="muted">Если покупатель забыл пароль, владелец может задать временный пароль и передать его покупателю напрямую. SMS и email для этого не используются.</p>
+        <h3 style="margin-top:20px">Пользователи магазина</h3>
+        <p class="muted">Владелец может просматривать покупателей и продавцов, сбрасывать пароль покупателя и удалять ненужные аккаунты. Удаление необратимо; история заказов сохраняется, а товары удалённого продавца остаются в каталоге без привязки к аккаунту.</p>
+        <div class="quick-summary" style="margin:12px 0">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+            <b>Список аккаунтов</b><button type="button" class="btn-ghost" id="refreshManagedUsers" style="padding:8px 12px">↻ Обновить</button>
+          </div>
+          <input id="managedUsersSearch" type="search" placeholder="Поиск по имени, логину или телефону" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin-top:12px">
+          <div id="managedUsersSummary" class="muted" style="margin:8px 0">Загрузка пользователей…</div>
+          <div id="managedUsersList"></div>
+        </div>
+        <h3 style="margin-top:24px">Сброс пароля покупателя</h3>
+        <p class="muted">Если покупатель забыл пароль, задайте временный пароль и передайте его напрямую. SMS и email не используются.</p>
         <form id="customerPasswordResetForm" class="admin-form" style="margin-top:14px">
           <label for="resetCustomerUsername">Логин покупателя</label><input id="resetCustomerUsername" required maxlength="30" placeholder="Логин покупателя">
           <label for="resetCustomerPassword">Новый временный пароль</label><input id="resetCustomerPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
@@ -815,6 +825,7 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   if(btn.dataset.adminTab==="banners"&&currentRole==="owner")renderStoreBanners();
   if(btn.dataset.adminTab==="statistics"&&currentRole==="owner")renderOwnerStatistics();
   if(btn.dataset.adminTab==="finance"&&currentRole==="owner")renderOwnerFinance();
+  if(btn.dataset.adminTab==="customer-access"&&currentRole==="owner")renderManagedUsers();
 }));
 document.getElementById("statsPeriod")?.addEventListener("change",renderOwnerStatistics);
 document.getElementById("refreshStatistics")?.addEventListener("click",renderOwnerStatistics);
@@ -853,6 +864,56 @@ document.getElementById("customerPasswordResetForm").onsubmit=async e=>{
  msg.textContent=data?.success?"Пароль покупателя обновлён. Передайте ему временный пароль.":(data?.error||"Не удалось изменить пароль.");
  if(data?.success)document.getElementById("resetCustomerPassword").value="";
 };
+
+async function callManageUsers(action,extra={}){
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session?.access_token)throw new Error("Сессия владельца истекла. Войдите снова.");
+  const response=await fetch("https://emaiqkavwscjmqqxkuki.supabase.co/functions/v1/manage-sellers",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":"sb_publishable_4RG_Xwm9JqnCSSQlFCzqGw_i4VE_1EM"},
+    body:JSON.stringify({action,...extra})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Не удалось выполнить действие.");
+  return result;
+}
+let managedUsersCache=[];
+function renderManagedUsers(){
+  const box=document.getElementById("managedUsersList");
+  const summary=document.getElementById("managedUsersSummary");
+  if(!box||currentRole!=="owner")return;
+  box.innerHTML='<div class="muted">Загружаем аккаунты…</div>';
+  callManageUsers("list_all").then(result=>{
+    managedUsersCache=[...(result.sellers||[]),...(result.customers||[])];
+    summary.textContent="Продавцов: "+(result.sellers||[]).length+" · Покупателей: "+(result.customers||[]).length;
+    paintManagedUsers();
+  }).catch(error=>{box.textContent="Не удалось загрузить пользователей: "+error.message;});
+}
+function paintManagedUsers(){
+  const box=document.getElementById("managedUsersList");
+  const q=(document.getElementById("managedUsersSearch")?.value||"").trim().toLowerCase();
+  const rows=managedUsersCache.filter(u=>[u.username,u.display_name,u.phone,u.email,u.type].join(" ").toLowerCase().includes(q));
+  if(!rows.length){box.innerHTML='<p class="muted">Пользователи не найдены.</p>';return;}
+  box.innerHTML=rows.map(u=>{
+    const type=u.type==="seller"?"Продавец":"Покупатель";
+    const title=u.display_name||u.username||u.email||"Пользователь";
+    const detail=[u.username?"@"+u.username:"",u.phone||"",u.banned?"Заблокирован":"Активен"].filter(Boolean).join(" · ");
+    return '<div class="adminrow" style="align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1"><b>'+escapeHtml(title)+'</b><div class="muted">'+type+(detail?" · "+escapeHtml(detail):"")+'</div></div><button type="button" class="btn-danger" data-remove-managed="'+escapeHtml(u.id)+'" data-user-type="'+u.type+'" data-user-label="'+escapeHtml(title)+'">Удалить</button></div>';
+  }).join("");
+  box.querySelectorAll("[data-remove-managed]").forEach(button=>button.addEventListener("click",async()=>{
+    const type=button.dataset.userType,label=button.dataset.userLabel;
+    const warning=type==="seller"
+      ?"Удалить аккаунт продавца «"+label+"»? Его товары останутся в магазине, история заказов сохранится. Действие необратимо."
+      :"Удалить аккаунт покупателя «"+label+"»? История заказов сохранится, но вход в аккаунт станет невозможен. Действие необратимо.";
+    if(!confirm(warning))return;
+    button.disabled=true;button.textContent="Удаляем…";
+    try{await callManageUsers("delete_user",{user_id:button.dataset.removeManaged,user_type:type});renderManagedUsers();}
+    catch(error){alert("Не удалось удалить аккаунт: "+error.message);button.disabled=false;button.textContent="Удалить";}
+  }));
+}
+document.getElementById("refreshManagedUsers")?.addEventListener("click",renderManagedUsers);
+document.getElementById("managedUsersSearch")?.addEventListener("input",paintManagedUsers);
+
 async function renderStoreBanners(){
  const box=document.getElementById("adminBannersList");
  if(currentRole!=="owner"){box.textContent="Нет доступа.";return;}
