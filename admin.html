@@ -896,7 +896,7 @@ async function refreshSellerSubscription(){
   if(contactActions)contactActions.style.display=sellerSubscriptionActive?"block":"none";
   const contactPanel=document.getElementById("sellerContactPanel");
   if(contactPanel&&!sellerSubscriptionActive)contactPanel.style.display="none";
-  const {data:payments,paymentError}=await supabaseClient.from("seller_subscription_payments").select("plan_months,amount,payment_method,status,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false}).limit(5);
+  const {data:payments,error:paymentError}=await supabaseClient.from("seller_subscription_payments").select("plan_months,amount,payment_method,status,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false}).limit(5);
   const history=document.getElementById("sellerSubscriptionHistory");
   if(paymentError){history.textContent="Не удалось загрузить историю заявок.";}
   else if(!payments?.length){history.innerHTML='<div class="muted">Заявок на оплату пока нет.</div>';}
