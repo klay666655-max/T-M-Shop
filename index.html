@@ -307,8 +307,23 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{to
           <p id="sellerContactMessage" class="auth-error" aria-live="polite"></p>
         </form>
       </section>
+      <section id="sellerSubscriptionPanel" class="quick-summary" style="display:none;margin:14px 0">
+        <h3 style="margin:0 0 8px">Подписка продавца</h3>
+        <div id="sellerSubscriptionStatus" class="muted">Проверяем срок доступа…</div>
+        <div style="margin-top:12px">
+          <label for="sellerSubscriptionPlan">Выберите срок доступа</label>
+          <select id="sellerSubscriptionPlan" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px">
+            <option value="1">1 месяц — 30 сомони</option><option value="3">3 месяца — 90 сомони</option><option value="6">6 месяцев — 180 сомони</option><option value="12">1 год — 360 сомони</option>
+          </select>
+          <label for="sellerSubscriptionMethod">Способ оплаты</label>
+          <select id="sellerSubscriptionMethod" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px"><option value="alif">Alif</option><option value="dc">Душанбе Сити</option></select>
+          <div class="quick-summary" style="margin:10px 0"><b>Реквизиты главного администратора</b><div style="margin-top:7px">Alif: <b class="pay-num">+992 781 813 232</b></div><div>Душанбе Сити: <b class="pay-num">+992 781 813 232</b></div><p class="muted" style="margin:8px 0 0">После перевода отправьте подтверждение в WhatsApp.</p></div>
+          <button type="button" id="submitSellerSubscriptionPayment" style="width:100%">Я оплатил — отправить заявку</button><p id="sellerSubscriptionMessage" class="auth-error" aria-live="polite"></p>
+        </div>
+        <div id="sellerSubscriptionHistory" style="margin-top:12px"></div>
+      </section>
 
-      <nav class="admin-tabs" aria-label="Разделы администратора">
+      <nav class="admin-tabs" id="adminTabs" aria-label="Разделы администратора">
         <button type="button" class="admin-tab active" data-admin-tab="products">＋ Добавить товар</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">📦 Список заказов</button>
       </nav>
@@ -681,6 +696,45 @@ document.querySelectorAll("[data-admin-tab]").forEach(btn=>btn.addEventListener(
   document.getElementById("adminOrdersTab").classList.toggle("active",btn.dataset.adminTab==="orders");
   if(btn.dataset.adminTab==="orders")renderAdminOrders();
 }));
+
+const SELLER_SUBSCRIPTION_PRICES={1:30,3:90,6:180,12:360};
+let sellerSubscriptionActive=false;
+async function refreshSellerSubscription(){
+ const panel=document.getElementById("sellerSubscriptionPanel");
+ if(!panel||currentRole!=="admin"||!currentUser){if(panel)panel.style.display="none";return;}
+ panel.style.display="block";
+ const status=document.getElementById("sellerSubscriptionStatus");
+ const {data,error}=await supabaseClient.from("seller_subscriptions").select("expires_at,status").eq("seller_id",currentUser.id).maybeSingle();
+ if(error){sellerSubscriptionActive=false;status.textContent="Не удалось проверить подписку. Доступ временно закрыт: "+error.message;}
+ else{
+  const expiry=data?.expires_at?new Date(data.expires_at):null;
+  sellerSubscriptionActive=!!expiry&&expiry.getTime()>Date.now()&&data.status==="active";
+  status.innerHTML=sellerSubscriptionActive?"Доступ активен до <b>"+escapeHtml(expiry.toLocaleDateString("ru-RU"))+"</b>.":"<b>Доступ к панели приостановлен.</b> Выберите тариф, оплатите и отправьте заявку владельцу.";
+ }
+ const nav=document.getElementById("adminTabs");if(nav)nav.style.display=sellerSubscriptionActive?"":"none";
+ document.querySelectorAll("#adminContent .admin-section").forEach(section=>section.style.display=sellerSubscriptionActive?"":"none");
+ const actions=document.getElementById("sellerContactActions");if(actions)actions.style.display=sellerSubscriptionActive?"block":"none";
+ const contact=document.getElementById("sellerContactPanel");if(contact&&!sellerSubscriptionActive)contact.style.display="none";
+ const {data:payments,error:historyError}=await supabaseClient.from("seller_subscription_payments").select("plan_months,amount,payment_method,status,created_at").eq("seller_id",currentUser.id).order("created_at",{ascending:false}).limit(5);
+ const history=document.getElementById("sellerSubscriptionHistory");
+ if(historyError)history.textContent="Не удалось загрузить историю заявок.";
+ else if(!payments?.length)history.innerHTML='<div class="muted">Заявок на оплату пока нет.</div>';
+ else{const labels={pending:"Ожидает подтверждения",confirmed:"Оплачено и активировано",rejected:"Отклонено"};history.innerHTML="<b>История заявок</b>"+payments.map(p=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+Number(p.plan_months)+' мес. — '+money(p.amount)+'</b><div class="muted">'+(p.payment_method==="alif"?"Alif":"Душанбе Сити")+' · '+labels[p.status]+' · '+new Date(p.created_at).toLocaleDateString("ru-RU")+'</div></div>').join("");}
+}
+document.getElementById("submitSellerSubscriptionPayment")?.addEventListener("click",async()=>{
+ if(currentRole!=="admin"||!currentUser)return;
+ const months=Number(document.getElementById("sellerSubscriptionPlan").value),method=document.getElementById("sellerSubscriptionMethod").value,amount=SELLER_SUBSCRIPTION_PRICES[months],msg=document.getElementById("sellerSubscriptionMessage");
+ if(!amount){msg.textContent="Выберите корректный тариф.";return;}
+ msg.textContent="Создаём заявку…";
+ const {data,error}=await supabaseClient.from("seller_subscription_payments").insert({seller_id:currentUser.id,plan_months:months,amount,payment_method:method}).select("id").single();
+ if(error){msg.textContent="Не удалось отправить заявку: "+error.message;return;}
+ msg.textContent="Заявка отправлена. Отправьте чек главному администратору в WhatsApp.";
+ const username=currentUser.user_metadata?.seller_username||currentUser.user_metadata?.full_name||currentUser.id;
+ const message="Оплата подписки Т. М. Shop\nПродавец: "+username+"\nСрок: "+months+" мес.\nСумма: "+amount+" сомони\nСпособ: "+(method==="alif"?"Alif":"Душанбе Сити")+"\nЗаявка: "+data.id+"\nПрошу подтвердить оплату.";
+ window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message),"_blank","noopener");
+ await refreshSellerSubscription();
+});
+
 function syncAdminAuthUI(){
   document.getElementById("adminLoginForm").style.display=isAdminAuthed?"none":"block";
   document.getElementById("adminContent").style.display=isAdminAuthed?"block":"none";
