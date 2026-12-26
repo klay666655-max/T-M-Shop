@@ -494,6 +494,12 @@ function renderPaymentInfoForItem(item,method){
   const sellerName=item?.owner_id?"Продавец":"Т. М. Shop";
   return '<div class="muted"><b>'+sellerName+' · '+label+':</b> <strong>'+(number?escapeHtml(number):"Реквизиты не указаны продавцом")+"</strong></div>";
 }
+function missingSellerPaymentRequisites(rows,method){
+  if(!["alif","dc"].includes(method))return [];
+  const items=getAllItems(),seen=new Set(),missing=[];
+  rows.forEach(([id])=>{const item=items.find(x=>String(x.id)===String(id));if(!item?.owner_id||seen.has(item.owner_id))return;seen.add(item.owner_id);if(!sellerPaymentNumber(item,method))missing.push(pickName(item));});
+  return missing;
+}
 function renderCartSellerPaymentInfo(rows,method){
   const items=getAllItems(),groups=new Map();
   rows.forEach(([id])=>{const item=items.find(x=>String(x.id)===String(id));if(!item)return;const key=item.owner_id||"store";if(!groups.has(key))groups.set(key,item);});
@@ -1239,6 +1245,8 @@ document.getElementById("checkout").onsubmit=async e=>{
   const rows=Object.entries(cart).filter(([id,q])=>q>0&&items.some(i=>i.id==id));
   if(!rows.length){alert(t().alertEmpty);return;}
   const f=new FormData(e.target);
+  const missing=missingSellerPaymentRequisites(rows,String(f.get("payment_method")||""));
+  if(missing.length){alert("Продавец ещё не указал реквизиты для выбранного способа оплаты. Товар: "+missing.join(", ")+". Выберите оплату при получении или свяжитесь с продавцом.");return;}
   const lines=rows.map(([id,q])=>{
     const x=items.find(i=>i.id==id);
     return `${pickName(x)} × ${q} — ${money(x.p*q)}`;
@@ -1253,6 +1261,8 @@ document.getElementById("quickCheckout").onsubmit=async e=>{
   const x=getAllItems().find(i=>String(i.id)===String(quickItemId));
   if(!x)return;
   const f=new FormData(e.target);
+  const missing=missingSellerPaymentRequisites([[x.id,1]],String(f.get("payment_method")||""));
+  if(missing.length){alert("Продавец ещё не указал реквизиты для выбранного способа оплаты. Выберите оплату при получении или свяжитесь с продавцом.");return;}
   await createOrderAndSend(f.get("name"),f.get("phone"),f.get("address"),[[x.id,1]],Number(x.p),false,f.get("delivery_method"),f.get("payment_method"));
 };
 
