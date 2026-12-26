@@ -58,6 +58,31 @@ h2{margin:30px 0 14px;font-size:23px}.cats{display:flex;gap:9px;flex-wrap:wrap}.
  .panel{padding:16px}
 }
 
+
+/* Customer account refresh */
+#accountOverlay{backdrop-filter:blur(7px);background:rgba(13,24,48,.58)}
+#accountOverlay .panel{width:min(520px,100%);padding:clamp(18px,4vw,28px);background:linear-gradient(180deg,#f7f9ff 0%,#fff 220px);box-shadow:-18px 0 55px #10182826}
+#accountOverlay .panelhead{padding:5px 0 18px;border-bottom:1px solid #e7eaf1;margin-bottom:18px}
+#accountOverlay #accountTitle{font-size:22px;letter-spacing:-.5px}
+#accountOverlay #accountAuth,#accountOverlay #accountContent{animation:accountIn .22s ease-out}
+#accountOverlay #accountAuth{padding:18px;background:#fff;border:1px solid #e8edf7;border-radius:18px;box-shadow:0 10px 28px #1720330b}
+#accountOverlay #accountHelp{margin:0 0 16px;line-height:1.55}
+#accountOverlay .checkout label,#accountOverlay #accountContent>label{display:block;margin:12px 0 5px;color:#344054;font-size:13px;font-weight:750}
+#accountOverlay .checkout input,#accountOverlay #accountContent>input{width:100%;min-height:47px;padding:12px 14px;border:1px solid #dfe5f0;border-radius:12px;background:#fbfcff;outline:none;transition:border-color .15s,box-shadow .15s}
+#accountOverlay .checkout input:focus,#accountOverlay #accountContent>input:focus{border-color:#7396ff;box-shadow:0 0 0 3px #2457e619;background:#fff}
+#accountOverlay #accountSubmit,#accountOverlay #accountSaveProfile,#accountOverlay #accountSetCustomerLogin,#accountOverlay #accountChangePassword{min-height:48px;border-radius:12px;box-shadow:0 5px 14px #2457e626}
+#accountOverlay #accountMode{margin-top:10px;min-height:46px;border:1px solid #e0e7f5;border-radius:12px;background:#f5f7fc}
+#accountOverlay #accountContent{display:flex;flex-direction:column;gap:9px}
+#accountOverlay #accountProfileSummary{display:block;font-size:17px;line-height:1.35}
+#accountOverlay #accountContent>.quick-summary{margin:0!important;padding:17px;border:1px solid #e2eaff;border-radius:16px;background:linear-gradient(135deg,#edf3ff,#f8faff)}
+#accountOverlay #accountContent h3{margin:18px 0 6px;font-size:17px;letter-spacing:-.2px}
+#accountOverlay #accountOrdersList{display:grid;gap:10px}
+#accountOverlay #accountOrdersList:empty:after{content:"Здесь появятся ваши заказы";display:block;padding:18px;text-align:center;border:1px dashed #d9e1ef;border-radius:13px;color:#8490a4;background:#fafbfe}
+#accountOverlay #accountLogout{min-height:46px;border:1px solid #e3e8f1;border-radius:12px}
+#accountOverlay .auth-error{padding:0 2px;line-height:1.45}
+@keyframes accountIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){#accountOverlay .panel{padding:17px}#accountOverlay #accountTitle{font-size:20px}}
+
 </style>
 </head>
 <body>

@@ -53,6 +53,56 @@ Deno.serve(async (req: Request) => {
     return reply({ users });
   }
 
+  if (body.action === "list_all") {
+    const allUsers: any[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) return reply({ error: error.message }, 400);
+      allUsers.push(...data.users);
+      if (data.users.length < 1000) break;
+    }
+    const sellers = allUsers.filter((u) => u.app_metadata?.role === "admin").map((u) => ({
+      id: u.id, type: "seller", username: u.user_metadata?.seller_username || null,
+      display_name: u.user_metadata?.full_name || null, email: u.user_metadata?.seller_username ? null : u.email,
+      phone: u.user_metadata?.phone || null,
+      banned: !!u.banned_until && new Date(u.banned_until) > new Date(),
+    }));
+    const customers = allUsers.filter((u) => {
+      const role = String(u.app_metadata?.role || "");
+      return role !== "owner" && role !== "admin" && (u.email?.endsWith("@buyer-login.smartmarket.invalid") || !!u.user_metadata?.customer_username || !!u.phone || !!u.user_metadata?.phone);
+    }).map((u) => ({
+      id: u.id, type: "customer",
+      username: u.user_metadata?.customer_username || (u.email?.endsWith("@buyer-login.smartmarket.invalid") ? u.email.split("@")[0] : null),
+      display_name: u.user_metadata?.full_name || u.user_metadata?.name || null,
+      phone: u.user_metadata?.phone || u.phone || null,
+      email: u.email?.endsWith("@buyer-login.smartmarket.invalid") ? null : u.email,
+      banned: !!u.banned_until && new Date(u.banned_until) > new Date(),
+    }));
+    return reply({ sellers, customers });
+  }
+
+  if (body.action === "delete_user") {
+    const id = String(body.user_id || "");
+    const type = String(body.user_type || "");
+    if (!id || !["seller", "customer"].includes(type)) return reply({ error: "Некорректный пользователь." }, 400);
+    const { data: targetData, error: lookupError } = await admin.auth.admin.getUserById(id);
+    const target = targetData?.user;
+    if (lookupError || !target) return reply({ error: "Пользователь не найден." }, 404);
+    if (target.id === authData.user.id || target.app_metadata?.role === "owner") return reply({ error: "Нельзя удалить владельца или текущий аккаунт." }, 403);
+    const role = String(target.app_metadata?.role || "");
+    if (type === "seller" && role !== "admin") return reply({ error: "Аккаунт продавца не найден." }, 404);
+    if (type === "customer" && (role === "admin" || role === "owner" || !(target.email?.endsWith("@buyer-login.smartmarket.invalid") || target.user_metadata?.customer_username || target.phone || target.user_metadata?.phone))) {
+      return reply({ error: "Аккаунт покупателя не найден." }, 404);
+    }
+    if (type === "customer") {
+      const { error: mappingError } = await admin.from("customer_usernames").delete().eq("user_id", id);
+      if (mappingError) return reply({ error: "Не удалось очистить логин покупателя: " + mappingError.message }, 500);
+    }
+    const { error: deleteError } = await admin.auth.admin.deleteUser(id);
+    if (deleteError) return reply({ error: deleteError.message }, 400);
+    return reply({ success: true, deleted_user_id: id, user_type: type });
+  }
+
   if (body.action === "create") {
     const username = String(body.username || "").trim().toLowerCase();
     const displayName = String(body.display_name || "").trim();
