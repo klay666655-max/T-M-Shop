@@ -913,12 +913,13 @@ document.getElementById("submitSellerSubscriptionPayment")?.addEventListener("cl
   const msg=document.getElementById("sellerSubscriptionMessage");
   if(!amount){msg.textContent="Выберите корректный тариф.";return;}
   msg.textContent="Создаём заявку…";
+  const waWindow=window.open("about:blank","_blank");
   const {data,error}=await supabaseClient.from("seller_subscription_payments").insert({seller_id:currentUser.id,plan_months:months,amount,payment_method:method}).select("id").single();
-  if(error){msg.textContent="Не удалось отправить заявку: "+error.message;return;}
+  if(error){if(waWindow)waWindow.close();msg.textContent="Не удалось отправить заявку: "+error.message;return;}
   msg.textContent="Заявка отправлена. Отправьте чек главному администратору в WhatsApp.";
   const username=currentUser.user_metadata?.seller_username||currentUser.user_metadata?.full_name||currentUser.id;
   const message="Оплата подписки Т. М. Shop\nПродавец: "+username+"\nСрок: "+months+" мес.\nСумма: "+amount+" сомони\nСпособ: "+(method==="alif"?"Alif":"Душанбе Сити")+"\nЗаявка: "+data.id+"\nПрошу подтвердить оплату.";
-  window.open("https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message),"_blank","noopener");
+  if(waWindow)waWindow.location.href="https://wa.me/"+WA_PHONE+"?text="+encodeURIComponent(message);else msg.textContent+=" Если WhatsApp не открылся, напишите главному администратору: +992 781 813 232.";
   await refreshSellerSubscription();
 });
 async function renderSellerSubscriptions(){
