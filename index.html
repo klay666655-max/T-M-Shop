@@ -704,12 +704,12 @@ async function refreshSellerSubscription(){
  if(!panel||currentRole!=="admin"||!currentUser){if(panel)panel.style.display="none";return;}
  panel.style.display="block";
  const status=document.getElementById("sellerSubscriptionStatus");
- const {data,error}=await supabaseClient.from("seller_subscriptions").select("expires_at,status").eq("seller_id",currentUser.id).maybeSingle();
+ const {data,error}=await supabaseClient.from("seller_subscriptions").select("expires_at,status,is_trial").eq("seller_id",currentUser.id).maybeSingle();
  if(error){sellerSubscriptionActive=false;status.textContent="Не удалось проверить подписку. Доступ временно закрыт: "+error.message;}
  else{
   const expiry=data?.expires_at?new Date(data.expires_at):null;
   sellerSubscriptionActive=!!expiry&&expiry.getTime()>Date.now()&&data.status==="active";
-  status.innerHTML=sellerSubscriptionActive?"Доступ активен до <b>"+escapeHtml(expiry.toLocaleDateString("ru-RU"))+"</b>.":"<b>Доступ к панели приостановлен.</b> Выберите тариф, оплатите и отправьте заявку владельцу.";
+  status.innerHTML=sellerSubscriptionActive?(data.is_trial?"Бесплатный пробный период активен до <b>"+escapeHtml(expiry.toLocaleDateString("ru-RU"))+"</b>.":"Подписка активна до <b>"+escapeHtml(expiry.toLocaleDateString("ru-RU"))+"</b>."):"<b>Доступ к панели приостановлен.</b> Выберите тариф, оплатите и отправьте заявку владельцу.";
  }
  const nav=document.getElementById("adminTabs");if(nav)nav.style.display=sellerSubscriptionActive?"":"none";
  document.querySelectorAll("#adminContent .admin-section").forEach(section=>section.style.display=sellerSubscriptionActive?"":"none");
